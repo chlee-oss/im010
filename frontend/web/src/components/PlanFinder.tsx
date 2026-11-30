@@ -39,6 +39,8 @@ export function PlanFinder({ heading }: { heading?: string } = {}) {
   const [sort, setSort] = useState<SortKey>('price')
   const [limit, setLimit] = useState(PAGE)
   const [expanded, setExpanded] = useState<string[]>([])
+  /** 펼친 제휴사 묶음마다 보여 줄 개수 (PAGE 개씩 "더 보기") */
+  const [groupLimit, setGroupLimit] = useState<Record<string, number>>({})
   const barRef = useRef<HTMLDivElement>(null)
   // 마우스를 쓰는 화면(PC): 조건 버튼에 커서를 올리면 조건 창이 열리고, 벗어나면 닫힌다
   const canHover = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches, [])
@@ -93,9 +95,11 @@ export function PlanFinder({ heading }: { heading?: string } = {}) {
     }
   }, [open])
 
+  /** 조건 · 제휴사 · 정렬이 바뀌면 펼침과 "더 보기"를 처음 상태로 */
   const changed = () => {
     setLimit(PAGE)
     setExpanded([])
+    setGroupLimit({})
   }
   const toggle = (g: FilterGroup, v: string) => {
     const cur = selection[g.key] ?? []
@@ -155,15 +159,18 @@ export function PlanFinder({ heading }: { heading?: string } = {}) {
   )
 
   const best = picked > 0 && list.length > 0 ? [...list].sort(SORTS.price.cmp)[0] : null
-  const partnerGroups = [...partners.values()]
-    .map((pt) => {
-      const own = list.filter((p) => p.partnerCode === pt.code)
-      const isOpen = expanded.includes(pt.code)
-      // 아무 조건도 없을 때는 지금 메인처럼 백오피스 지정 2개, 조건이 있으면 정렬 순 앞의 2개
-      const head = picked === 0 && sort === 'price' ? pickTwo(own) : own.slice(0, 2)
-      return { partner: pt, total: own.length, plans: isOpen ? own : head, isOpen }
-    })
-    .filter((g) => g.total > 0)
+  const groupsWithPlans = [...partners.values()]
+    .map((pt) => ({ partner: pt, own: list.filter((p) => p.partnerCode === pt.code) }))
+    .filter((g) => g.own.length > 0)
+  // 묶음이 하나뿐이면(제휴사를 하나 고른 경우 · 조건에 맞는 제휴사가 하나뿐인 경우) 처음부터 펼친다 — 2개만 보이면 어색하므로
+  const autoOpen = groupsWithPlans.length === 1
+  const partnerGroups = groupsWithPlans.map(({ partner: pt, own }) => {
+    const isOpen = autoOpen || expanded.includes(pt.code)
+    const shown = groupLimit[pt.code] ?? PAGE
+    // 접힌 묶음: 아무 조건도 없을 때는 지금 메인처럼 백오피스 지정 2개, 조건이 있으면 정렬 순 앞의 2개
+    const head = picked === 0 && sort === 'price' ? pickTwo(own) : own.slice(0, 2)
+    return { partner: pt, total: own.length, plans: isOpen ? own.slice(0, shown) : head, isOpen, rest: isOpen ? Math.max(0, own.length - shown) : 0 }
+  })
 
   return (
     <section id="partners" className="pf-band">
@@ -309,7 +316,14 @@ export function PlanFinder({ heading }: { heading?: string } = {}) {
                 목록
               </button>
             </div>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="정렬">
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value as SortKey)
+                changed()
+              }}
+              aria-label="정렬"
+            >
               {Object.entries(SORTS).map(([k, s]) => (
                 <option key={k} value={k}>
                   {s.label}
@@ -355,14 +369,27 @@ export function PlanFinder({ heading }: { heading?: string } = {}) {
               <div className="lp-group" key={g.partner.code}>
                 <div className="lp-head">
                   <BrandChip code={g.partner.code} name={g.partner.name} />
-                  {g.total > 2 && (
-                    <button
-                      type="button"
-                      className="lp-all"
-                      onClick={() => setExpanded((x) => (g.isOpen ? x.filter((c) => c !== g.partner.code) : [...x, g.partner.code]))}
-                    >
-                      {g.isOpen ? '접기' : `${g.partner.name} ${g.total}개 모두 보기`} <Icon name={g.isOpen ? 'expand_more' : 'chevron_right'} />
-                    </button>
+                  {autoOpen ? (
+                    // 묶음이 하나뿐이면 처음부터 펼쳐 두므로 접기 대신 개수만
+                    <span className="lp-count">{g.total}개</span>
+                  ) : (
+                    g.total > 2 && (
+                      <button
+                        type="button"
+                        className="lp-all"
+                        onClick={() => {
+                          setExpanded((x) => (g.isOpen ? x.filter((c) => c !== g.partner.code) : [...x, g.partner.code]))
+                          // 다시 펼치면 처음 PAGE 개부터
+                          setGroupLimit((m) => {
+                            const next = { ...m }
+                            delete next[g.partner.code]
+                            return next
+                          })
+                        }}
+                      >
+                        {g.isOpen ? '접기' : `${g.partner.name} ${g.total}개 모두 보기`} <Icon name={g.isOpen ? 'expand_more' : 'chevron_right'} />
+                      </button>
+                    )
                   )}
                 </div>
                 <div className="lp-pair">
@@ -370,6 +397,15 @@ export function PlanFinder({ heading }: { heading?: string } = {}) {
                     <PlanListCard key={p.id} plan={p} />
                   ))}
                 </div>
+                {g.rest > 0 && (
+                  <button
+                    type="button"
+                    className="pf-more"
+                    onClick={() => setGroupLimit((m) => ({ ...m, [g.partner.code]: (m[g.partner.code] ?? PAGE) + PAGE }))}
+                  >
+                    더 보기 <span>({g.rest}개 남음)</span>
+                  </button>
+                )}
               </div>
             ))
           : list.length > 0 && (
