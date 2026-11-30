@@ -4,6 +4,8 @@
 .lp-head .brand-chip { margin-bottom: 0; font-size:14px; padding: 5px 11px; }
 .lp-all { font: inherit; font-size:14px; font-weight: 600; color: var(--gray-700); background: none; border: none; cursor: pointer; }
 .lp-all:hover { color: var(--primary-dark); }
+/* 묶음이 하나뿐이라 처음부터 펼친 경우: 링크 대신 개수만 */
+.lp-count { font-size:14px; font-weight: 600; color: var(--gray-500); }
 .lp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 
 .lp-card { display: flex; flex-direction: column; background: #fff; border-radius: 18px; box-shadow: 0 2px 10px rgba(31, 36, 48, 0.06); overflow: hidden; color: inherit; transition: box-shadow .15s, transform .15s; }
