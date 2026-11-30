@@ -2,6 +2,18 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
+    <!-- Google Analytics 4 (측정 ID G-CW6CEN1HSY) — 고객 화면만, 백오피스에는 넣지 않는다.
+         화면 이동(SPA)은 GA4 향상된 측정의 '브라우저 기록 이벤트 기반 페이지 변경'이 page_view 로 센다.
+         미리 렌더링(scripts/prerender.mjs)이 이 head 를 그대로 물려받으므로 모든 페이지 · _shell.html 에 들어간다 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CW6CEN1HSY"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() {
+        dataLayer.push(arguments)
+      }
+      gtag('js', new Date())
+      gtag('config', 'G-CW6CEN1HSY')
+    </script>
     <!-- 탭 아이콘: SVG 를 지원하면 SVG, 구형 브라우저는 ICO(16 · 32px). iOS 홈 화면은 흰 배경 180px -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
