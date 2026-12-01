@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
 import { PlanTile } from '../components/PlanCard'
 import StateMessage from '../components/StateMessage'
+import { StickyCta } from '../components/StickyCta'
 import { dotDate, planPrice, planPriceUnit, won } from '../lib/format'
 import { BrandChip } from '../lib/partners'
 import { useApi } from '../lib/useApi'
@@ -43,7 +44,7 @@ export default function PlanDetailPage() {
   ]
 
   return (
-    <section className="detail" data-track="DETAIL">
+    <section className={`detail${ended ? '' : ' has-sticky-cta'}`} data-track="DETAIL">
       <div className="wrap">
         <nav className="breadcrumb" aria-label="현재 위치">
           <Link to="/">홈</Link> <Icon name="chevron_right" /> <a href="/#partners">요금제</a> <Icon name="chevron_right" /> {plan.partnerName} <Icon name="chevron_right" /> {plan.name}
@@ -89,7 +90,7 @@ export default function PlanDetailPage() {
             {data.basisDate && <p className="detail-basis">※ {dotDate(data.basisDate)} 기준 {plan.partnerName} 공시 내용</p>}
           </div>
 
-          <aside className="price-box" aria-label="개통">
+          <aside className="price-box" id="price-box" aria-label="개통">
             <div className="price-box-price num">
               <span>{prepaid ? '' : '월 '}</span>
               {won(planPrice(plan))}
@@ -119,6 +120,16 @@ export default function PlanDetailPage() {
           </>
         )}
       </div>
+      {/* 모바일: 가격 상자가 화면 밖일 때 아래에 고정 (같은 /go 이동 — 접수 기록 동일) */}
+      {!ended && (
+        <StickyCta
+          watch="#price-box .btn-primary"
+          price={<>{prepaid ? '' : '월 '}{won(planPrice(plan))}{planPriceUnit(plan).replace(' / 월', '')}</>}
+          note={`${plan.partnerName} 사이트로 이동해요`}
+          href={outboundPath('plan', plan.id, data.activatePath)}
+          label={<>개통하기 <Icon name="arrow_outward" /></>}
+        />
+      )}
     </section>
   )
 }

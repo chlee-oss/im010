@@ -53,6 +53,41 @@
         ORDER BY 3 DESC
     </select>
 
+    <!-- 기간 안의 통신사별 건수 (인터넷: KT · LGU · SKB …, 이름은 화면에서) -->
+    <select id="countByCarrier" resultType="kr.co.im010.core.row.CountRow">
+        SELECT x.carrier AS key, COALESCE(x.carrier, '(없음)') AS label, count(*) AS count
+        FROM forward_log f
+        LEFT JOIN internet_product x ON x.id = f.target_id
+        WHERE f.kind = 'INTERNET' AND f.created_at &gt;= #{from} AND f.created_at &lt; #{to}
+        GROUP BY 1, 2
+        ORDER BY 3 DESC
+    </select>
+
+    <!-- 기간 안의 요금제(PLAN) · 상품(INTERNET)별 건수, 많은 순 limit 개 -->
+    <select id="countByTarget" resultType="kr.co.im010.core.row.CountRow">
+        SELECT f.target_id::text AS key,
+               COALESCE(CASE f.kind WHEN 'PLAN' THEN (CASE WHEN cur.name LIKE pt.name || '%' THEN cur.name ELSE pt.name || ' ' || cur.name END) ELSE x.name END, '(삭제됨)') AS label,
+               count(*) AS count
+        FROM forward_log f
+        LEFT JOIN partner pt ON f.kind = 'PLAN' AND pt.code = f.partner_ref
+        LEFT JOIN plan p ON f.kind = 'PLAN' AND p.id = f.target_id
+        LEFT JOIN plan_version cur ON cur.id = p.published_version_id
+        LEFT JOIN internet_product x ON f.kind = 'INTERNET' AND x.id = f.target_id
+        WHERE f.kind = #{kind} AND f.created_at &gt;= #{from} AND f.created_at &lt; #{to}
+        GROUP BY 1, 2
+        ORDER BY 3 DESC, 1
+        LIMIT #{limit}
+    </select>
+
+    <!-- 기간 안의 유입 화면(from_page)별 건수 -->
+    <select id="countByFromPage" resultType="kr.co.im010.core.row.CountRow">
+        SELECT f.from_page AS key, COALESCE(f.from_page, '(없음)') AS label, count(*) AS count
+        FROM forward_log f
+        WHERE f.kind = #{kind} AND f.created_at &gt;= #{from} AND f.created_at &lt; #{to}
+        GROUP BY 1, 2
+        ORDER BY 3 DESC
+    </select>
+
     <select id="countSince" resultType="long">
         SELECT count(*) FROM forward_log WHERE kind = #{kind} AND created_at &gt;= #{since}
     </select>

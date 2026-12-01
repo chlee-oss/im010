@@ -26,6 +26,27 @@ const CONFIG = {
 } as const
 
 /** RC-01 알뜰폰접수신청 · RC-02 인터넷접수신청 */
+/** 유입 화면 코드(/go/…?from=) 이름 */
+const FROM_PAGE_LABEL: Record<string, string> = { S2: '요금제 상세', MAIN: '인터넷 상품', UNKNOWN: '알 수 없음' }
+
+type CountRowView = { key: string | null; label: string; count: number }
+
+function CountChips({ title, rows, label = (r) => r.label }: { title: string; rows: CountRowView[]; label?: (r: CountRowView) => string }) {
+  return (
+    <div className="stat wide">
+      <span>{title}</span>
+      <div className="chips">
+        {rows.map((r) => (
+          <span key={(r.key ?? 'none') + r.label} className="mini">
+            {label(r)} <b>{r.count.toLocaleString()}</b>
+          </span>
+        ))}
+        {rows.length === 0 && <span className="muted">–</span>}
+      </div>
+    </div>
+  )
+}
+
 export default function Receipts({ kind }: { kind: 'plans' | 'internet' }) {
   const cfg = CONFIG[kind]
   const { can } = useMe()
@@ -115,6 +136,16 @@ export default function Receipts({ kind }: { kind: 'plans' | 'internet' }) {
               {data.byPartner.length === 0 && <span className="muted">–</span>}
             </div>
           </div>
+        </div>
+      )}
+      {/* 조회 기간 전체 기준 집계 (위 필터와 무관) — 제휴 정산 · 협상 근거 */}
+      {data && (
+        <div className="summary-row">
+          {kind === 'internet' && (
+            <CountChips title="통신사별" rows={data.byCarrier} label={(r) => (r.key ? INTERNET_CARRIER[r.key] ?? r.key : r.label)} />
+          )}
+          <CountChips title={kind === 'internet' ? '상품별 (상위 10)' : '요금제별 (상위 10)'} rows={data.byTarget} />
+          <CountChips title="유입 화면별" rows={data.byFromPage} label={(r) => FROM_PAGE_LABEL[r.key ?? ''] ?? r.label} />
         </div>
       )}
       {!data ? (

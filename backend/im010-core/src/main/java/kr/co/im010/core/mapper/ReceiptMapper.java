@@ -29,5 +29,16 @@ public interface ReceiptMapper {
     List<CountRow> countByPartner(@Param("kind") String kind, @Param("from") OffsetDateTime from,
                                   @Param("to") OffsetDateTime to);
 
+    /** 기간 안의 통신사별 건수 (인터넷만) */
+    List<CountRow> countByCarrier(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+
+    /** 기간 안의 요금제 · 상품별 건수 (많은 순 limit 개) */
+    List<CountRow> countByTarget(@Param("kind") String kind, @Param("from") OffsetDateTime from,
+                                 @Param("to") OffsetDateTime to, @Param("limit") int limit);
+
+    /** 기간 안의 유입 화면별 건수 */
+    List<CountRow> countByFromPage(@Param("kind") String kind, @Param("from") OffsetDateTime from,
+                                   @Param("to") OffsetDateTime to);
+
     long countSince(@Param("kind") String kind, @Param("since") OffsetDateTime since);
 }
