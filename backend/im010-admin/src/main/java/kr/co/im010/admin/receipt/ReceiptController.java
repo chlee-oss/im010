@@ -45,8 +45,15 @@ public class ReceiptController {
     private static final Map<String, String> CATEGORY = Map.of("POSTPAID", "후불", "PREPAID", "선불", "SINGLE", "단독",
             "BUNDLE", "결합");
 
-    public record Page(long today, long periodTotal, List<CountRow> byPartner, int total, int page, List<ReceiptRow> items) {
+    /**
+     * byPartner · byCarrier(인터넷만, 요금제는 빈 목록) · byTarget(상위 10개) · byFromPage 는 조회 기간 전체 기준 (다른 필터와 무관) —
+     * 제휴 정산 · 협상 근거
+     */
+    public record Page(long today, long periodTotal, List<CountRow> byPartner, List<CountRow> byCarrier,
+                       List<CountRow> byTarget, List<CountRow> byFromPage, int total, int page, List<ReceiptRow> items) {
     }
+
+    private static final int TOP_TARGETS = 10;
 
     private final ReceiptMapper mapper;
     private final AuditService audit;
@@ -74,6 +81,9 @@ public class ReceiptController {
                 mapper.countSince(k, LocalDate.now(KST).atStartOfDay(KST).toOffsetDateTime()),
                 mapper.countReceipts(k, r[0], r[1], null, null, null, null),
                 mapper.countByPartner(k, r[0], r[1]),
+                k.equals("INTERNET") ? mapper.countByCarrier(r[0], r[1]) : List.of(),
+                mapper.countByTarget(k, r[0], r[1], TOP_TARGETS),
+                mapper.countByFromPage(k, r[0], r[1]),
                 mapper.countReceipts(k, r[0], r[1], pt, c, fp, rs), p,
                 mapper.findReceipts(k, r[0], r[1], pt, c, fp, rs, PAGE, (p - 1) * PAGE));
     }

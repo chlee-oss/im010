@@ -330,6 +330,12 @@ export interface ReceiptPage {
   today: number
   periodTotal: number
   byPartner: { key: string | null; label: string; count: number }[]
+  /** 통신사별 (인터넷만) */
+  byCarrier: { key: string | null; label: string; count: number }[]
+  /** 요금제 · 상품별 상위 10 */
+  byTarget: { key: string | null; label: string; count: number }[]
+  /** 유입 화면별 */
+  byFromPage: { key: string | null; label: string; count: number }[]
   total: number
   page: number
   items: Receipt[]

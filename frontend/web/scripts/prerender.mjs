@@ -218,6 +218,39 @@ function layout(main, categories = []) {
 `
 }
 
+// ---------- 구조화 데이터 (JSON-LD) ----------
+/** 탐색 경로: [[이름, 경로], …] (마지막이 지금 페이지) */
+function breadcrumbLd(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })),
+  }
+}
+/** 원화 가격 Offer (가격이 없으면 null) */
+function offerLd(price, url, available = true) {
+  if (price == null) return null
+  return {
+    '@type': 'Offer',
+    price: String(price),
+    priceCurrency: 'KRW',
+    availability: available ? 'https://schema.org/InStock' : 'https://schema.org/Discontinued',
+    url,
+  }
+}
+/** 인터넷 상품 하나 (상담 신청은 제휴업체에서 — 주소는 im010 인터넷 페이지) */
+function internetLd(i) {
+  return {
+    '@type': 'Product',
+    // 상품 이름이 통신사로 시작하면 한 번만 (예: KT KT 인터넷 → KT 인터넷)
+    name: i.name.startsWith(i.carrierLabel) ? i.name : `${i.carrierLabel} ${i.name}`,
+    category: i.productType === 'BUNDLE' ? '인터넷 + TV 결합' : '인터넷 단독',
+    brand: { '@type': 'Brand', name: i.carrierLabel },
+    ...(i.benefits?.length ? { description: i.benefits.join(' · ') } : {}),
+    offers: offerLd(i.monthlyPrice, `${SITE}/internet`),
+  }
+}
+
 function internetItem(i) {
   return `<li>${esc(i.carrierLabel)} ${esc(i.name)} (${i.productType === 'BUNDLE' ? '인터넷 + TV 결합' : '인터넷 단독'}) — 월 <strong>${won(i.monthlyPrice)}</strong>원${i.benefits?.length ? ` · ${esc(i.benefits.join(' · '))}` : ''}</li>`
 }
@@ -348,7 +381,7 @@ const pageMeta = (key, auto, vars = {}) => {
 
 // 서비스별 랜딩 (/postpaid · /prepaid · /internet) — /ai 는 아래 알뜰AI 목록
 {
-  const servicePage = (key, intro, sections, autoDescription, vars) => {
+  const servicePage = (key, intro, sections, autoDescription, vars, jsonLd = []) => {
     const s = SERVICES[key]
     const { title, description } = pageMeta(key, { title: s.title, description: autoDescription }, vars)
     const main = `
@@ -359,7 +392,10 @@ const pageMeta = (key, auto, vars = {}) => {
   <nav aria-label="서비스">${SERVICE_LINKS}</nav>
   ${sections}
 </div></section>`
-    files.push([`${s.path.slice(1)}/index.html`, page({ path: s.path, title, description, body: layout(main, categories) })])
+    files.push([
+      `${s.path.slice(1)}/index.html`,
+      page({ path: s.path, title, description, body: layout(main, categories), jsonLd: [breadcrumbLd([['홈', '/'], [s.h1, s.path]]), ...jsonLd] }),
+    ])
   }
   const n = (arr) => arr.length.toLocaleString('ko-KR')
   const postpaidPartners = new Set(data.postpaid.map((p) => p.partnerCode)).size
@@ -410,6 +446,14 @@ const pageMeta = (key, auto, vars = {}) => {
       ? `인터넷 단독 · 인터넷 + TV 결합 상품 ${n(data.internet)}개를 비교해 보세요. 통신사별 월 요금과 혜택을 한눈에.`
       : '인터넷 단독 · 인터넷 + TV 결합 상품의 월 요금과 혜택을 통신사별로 비교해 보세요.',
     { count: n(data.internet), partners: new Set(data.internet.map((i) => i.carrierLabel)).size },
+    data.internet.length
+      ? [{
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: '인터넷 상품 비교',
+          itemListElement: data.internet.map((i, k) => ({ '@type': 'ListItem', position: k + 1, item: internetLd(i) })),
+        }]
+      : [],
   )
 }
 
@@ -554,7 +598,7 @@ function planPage(d, ended) {
   ])
   const main = `
 <section class="detail"><div class="wrap">
-  <nav class="breadcrumb" aria-label="현재 위치"><a href="/">홈</a> › <a href="/#partners">요금제</a> › ${esc(p.partnerName)} › ${esc(p.name)}</nav>
+  <nav class="breadcrumb" aria-label="현재 위치"><a href="/">홈</a> › <a href="${prepaid ? '/prepaid' : '/postpaid'}">요금제</a> › ${esc(p.partnerName)} › ${esc(p.name)}</nav>
   ${ended ? '<div class="notice ended">판매가 종료된 요금제예요. 아래 비슷한 요금제를 확인해 보세요.</div>' : ''}
   <h1 class="detail-title">${esc(name)}</h1>
   <p class="detail-meta">${esc(prepaid ? '선불' : '후불')} 알뜰폰 · ${esc(p.dataText)} · ${esc(p.networkLabel)}망 · ${esc(p.generation)}</p>
@@ -570,6 +614,21 @@ function planPage(d, ended) {
     body: layout(main, categories),
     noindex: ended,
     type: 'product',
+    // 판매 종료는 검색 제외(noindex)라 구조화 데이터도 넣지 않는다
+    jsonLd: ended
+      ? []
+      : [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name,
+            description,
+            category: `${prepaid ? '선불' : '후불'} 알뜰폰 요금제`,
+            brand: { '@type': 'Brand', name: p.partnerName },
+            offers: offerLd(planPrice(p), `${SITE}/plans/${p.id}`),
+          },
+          breadcrumbLd([['홈', '/'], ['요금제', prepaid ? '/prepaid' : '/postpaid'], [name, `/plans/${p.id}`]]),
+        ],
   })
 }
 for (const d of data.plans) {
