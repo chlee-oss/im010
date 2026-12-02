@@ -16,6 +16,7 @@ import { usePageTitle } from '../lib/usePageTitle'
 import { useToast } from '../lib/toast'
 import { useRecentCount } from '../lib/useRecentCount'
 import { useEndFade } from '../lib/useEndFade'
+import { useSwipeHint } from '../lib/useSwipeHint'
 import Icon from '../components/Icon'
 
 /**
@@ -31,6 +32,7 @@ export default function HomePage() {
   // 모바일 한 줄 바로가기: 끝까지 밀면 오른쪽 흐림 없앰
   const jumpRef = useRef<HTMLElement>(null)
   useEndFade(jumpRef, newCount)
+  useSwipeHint(jumpRef)
 
   useEffect(() => {
     // /go/internet 이 신청 URL이 없어 되돌려 보낸 경우

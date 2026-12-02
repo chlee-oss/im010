@@ -8,6 +8,7 @@ import { PlanFinder } from '../components/PlanFinder'
 import { WeeklyTabs } from '../components/WeeklyTabs'
 import { useHashScroll } from '../lib/scrollHold'
 import { useEndFade } from '../lib/useEndFade'
+import { useSwipeHint } from '../lib/useSwipeHint'
 import { SERVICE_MENU, type ServiceKey } from '../lib/serviceMenu'
 import { usePageTitle } from '../lib/usePageTitle'
 
@@ -73,6 +74,7 @@ export default function ServiceLandingPage({ service }: { service: ServiceKey })
     nav.scrollLeft = Math.max(0, left - 16)
   }, [service])
   useEndFade(tabsRef, service)
+  useSwipeHint(tabsRef)
 
   return (
     <>
