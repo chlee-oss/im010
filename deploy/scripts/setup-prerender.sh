@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # im010 운영 서버: 고객 화면 미리 렌더링 매일 재생성(05:00) 설치 — Node.js 22 · /opt/im010/prerender · systemd timer
 #   사용: sudo bash setup-prerender.sh [올린 폴더, 기본 = 이 스크립트 옆 ..]
-#   올린 폴더 구성: prerender/prerender.mjs · prerender/weeklyTabs.js · prerender/serviceMenu.js · prerender/partnerOrder.js · prerender/im010-prerender.sh · systemd/im010-prerender.service|timer
-#     (prerender.mjs · weeklyTabs.js · serviceMenu.js · partnerOrder.js 는 frontend/web 의 scripts/ · src/lib/ 에서 같은 커밋 사본을 넣는다)
+#   올린 폴더 구성: prerender/prerender.mjs · prerender/weeklyTabs.js · prerender/serviceMenu.js · prerender/partnerOrder.js · prerender/planChanges.js · prerender/im010-prerender.sh · systemd/im010-prerender.service|timer
+#     (prerender.mjs · weeklyTabs.js · serviceMenu.js · partnerOrder.js · planChanges.js 는 frontend/web 의 scripts/ · src/lib/ 에서 같은 커밋 사본을 넣는다)
 # 여러 번 실행해도 된다. prerender.mjs 가 바뀐 릴리스를 배포할 때도 다시 실행해 파일을 갈아 끼운다.
 set -euo pipefail
 
@@ -35,6 +35,13 @@ if [[ -f "$SRC/prerender/partnerOrder.js" ]]; then
     install -o root -g root -m 644 "$SRC/prerender/partnerOrder.js" /opt/im010/prerender/partnerOrder.js
 else
     echo "참고: $SRC/prerender/partnerOrder.js 가 없어 제휴사 회전 없이 설치합니다 (미리 렌더링은 기준 순서)" >&2
+fi
+# 요금제 변화 — NEW · 가격 인하 · /new 막 등장했어요 (frontend/web/src/lib/planChanges.js — 화면과 같은 파일, partnerOrder.js 를 쓴다).
+# 없는 예전 패키지로 다시 설치해도 멈추지 않는다 — prerender.mjs 가 없으면 /new 미리 렌더링만 건너뛴다
+if [[ -f "$SRC/prerender/planChanges.js" ]]; then
+    install -o root -g root -m 644 "$SRC/prerender/planChanges.js" /opt/im010/prerender/planChanges.js
+else
+    echo "참고: $SRC/prerender/planChanges.js 가 없어 /new(막 등장했어요) 미리 렌더링 없이 설치합니다" >&2
 fi
 install -o root -g root -m 755 "$SRC/prerender/im010-prerender.sh" /opt/im010/prerender/im010-prerender.sh
 restorecon -R /opt/im010/prerender || true

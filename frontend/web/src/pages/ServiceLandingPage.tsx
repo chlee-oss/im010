@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { InternetBanner, InternetProducts } from '../components/Internet'
+import { NewPlans } from '../components/NewPlans'
 import { PrepaidPlans } from '../components/PlanSections'
 import { PlanFinder } from '../components/PlanFinder'
 import { WeeklyTabs } from '../components/WeeklyTabs'
@@ -13,6 +14,7 @@ import { usePageTitle } from '../lib/usePageTitle'
  *   /postpaid 조건으로 찾고, 제휴사별로 비교해요   (메인 #partners — 예전 직접 찾기 + 제휴사별 요금제)
  *   /prepaid  선불요금제를 알려 드릴게요           (메인 #prepaid)
  *   /internet 인터넷도 im010에서 한 번에           (메인 #internet + #internet-compare "인터넷 상품 비교를 해 보세요")
+ *   /new      막 등장했어요                       (최근 5일 새로 나온 · 가격 내린 요금제, 메인에는 바로가기만)
  * 제목은 "im010 - …" 그대로 (| im010 을 붙이지 않음). 백오피스 검색엔진설정(ST-08) 페이지별 제목이 있으면 그것을 쓴다.
  * 미리 렌더링(scripts/prerender.mjs)의 SERVICES · 백엔드 PageMeta.PAGES 와 문구를 맞춘다.
  */
@@ -42,11 +44,18 @@ const SERVICE_PAGES: Record<ServiceKey, { path: string; title: string; h1: strin
     h1: '인터넷도 im010에서 한 번에',
     lead: '인터넷 단독 · 인터넷 + TV 결합 상품의 월 요금과 혜택을 통신사별로 비교해 보세요.',
   },
+  new: {
+    path: '/new',
+    title: 'im010 - 막 등장했어요',
+    h1: '막 등장했어요',
+    lead: '최근 5일 동안 새로 게시되거나 월 요금이 내려간 제휴사 요금제를 모았어요.',
+  },
 }
 
 export default function ServiceLandingPage({ service }: { service: ServiceKey }) {
   const page = SERVICE_PAGES[service]
-  usePageTitle(page.title, { raw: true, page: service })
+  // /new 는 아직 검색엔진설정(ST-08) 페이지별 키가 없어 정해진 제목을 그대로 쓴다
+  usePageTitle(page.title, { raw: true, page: service === 'new' ? undefined : service })
 
   // /postpaid#partners 처럼 섹션 주소로 들어오면 그 섹션으로 (메인과 같은 방식)
   useHashScroll()
@@ -73,6 +82,7 @@ export default function ServiceLandingPage({ service }: { service: ServiceKey })
       {service === 'weekly' && <WeeklyTabs heading="이번 주 추천 기준" />}
       {service === 'postpaid' && <PlanFinder heading="조건 고르기" />}
       {service === 'prepaid' && <PrepaidPlans />}
+      {service === 'new' && <NewPlans />}
       {service === 'internet' && (
         <>
           <InternetBanner />

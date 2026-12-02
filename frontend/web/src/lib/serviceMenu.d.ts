@@ -1,4 +1,4 @@
-export type ServiceKey = 'weekly' | 'postpaid' | 'prepaid' | 'internet'
+export type ServiceKey = 'weekly' | 'postpaid' | 'prepaid' | 'internet' | 'new'
 
 export interface ServiceMenuItem {
   key: ServiceKey

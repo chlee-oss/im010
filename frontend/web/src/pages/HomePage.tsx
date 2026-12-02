@@ -13,6 +13,7 @@ import { useHashScroll } from '../lib/scrollHold'
 import { useApi } from '../lib/useApi'
 import { usePageTitle } from '../lib/usePageTitle'
 import { useToast } from '../lib/toast'
+import { useRecentCount } from '../lib/useRecentCount'
 import Icon from '../components/Icon'
 
 /**
@@ -24,6 +25,7 @@ export default function HomePage() {
   const location = useLocation()
   const toast = useToast()
   const partners = [...usePartners().values()]
+  const newCount = useRecentCount()
 
   useEffect(() => {
     // /go/internet 이 신청 URL이 없어 되돌려 보낸 경우
@@ -63,6 +65,12 @@ export default function HomePage() {
             {SERVICE_MENU.map((m) => (
               <Link key={m.key} to={m.path}>
                 {m.label}
+                {/* 막 등장했어요: 지금 모아 둔 요금제 수 (0이면 숨김) */}
+                {m.key === 'new' && newCount > 0 && (
+                  <span className="jump-n" aria-label={`${newCount}개`}>
+                    {newCount}
+                  </span>
+                )}
               </Link>
             ))}
           </nav>

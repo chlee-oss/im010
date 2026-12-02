@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { PlanSummary } from '../api/types'
 import { won } from '../lib/format'
 import { BrandChip } from '../lib/partners'
+import { isNewPlan, isPriceDropped } from '../lib/planChanges'
 import Icon from './Icon'
 
 const unlimitedVoice = (v: string | null) => !!v && (v.includes('무제한') || v.replace(/\s/g, '') === '기본제공')
@@ -34,8 +35,16 @@ export function PlanListCard({ plan: p }: { plan: PlanSummary }) {
   const after = !prepaid && p.discountMonths && p.priceAfterDiscount != null ? p.priceAfterDiscount : null
   const saved = after != null && p.monthlyPrice != null ? (after - p.monthlyPrice) * (p.discountMonths ?? 0) : 0
   const priceLabel = prepaid ? `충전 ${won(p.chargePrice)}원` : `월 ${won(p.monthlyPrice)}원`
+  // 요금제 변화 (lib/planChanges): 처음 게시 5일 → NEW, 월 요금 인하 5일 → 이전 가격 + 인하 금액
+  const fresh = isNewPlan(p)
+  const drop = !prepaid && isPriceDropped(p) ? p.prevMonthlyPrice! - p.monthlyPrice! : 0
+  const changeLabel = [fresh ? '새 요금제' : '', drop > 0 ? `${won(drop)}원 인하` : ''].filter(Boolean).join(', ')
   return (
-    <Link className="lp-card" to={`/plans/${p.id}`} aria-label={`${p.partnerName} ${p.name}, ${priceLabel}`}>
+    <Link
+      className="lp-card"
+      to={`/plans/${p.id}`}
+      aria-label={`${p.partnerName} ${p.name}, ${priceLabel}${changeLabel ? `, ${changeLabel}` : ''}`}
+    >
       <div className="lp-main">
         <div className="lp-top">
           <div className="lp-top-left">
@@ -50,7 +59,10 @@ export function PlanListCard({ plan: p }: { plan: PlanSummary }) {
             ))}
           </div>
         </div>
-        <p className="lp-name">{p.name}</p>
+        <p className="lp-name">
+          {fresh && <span className="lp-new">NEW</span>}
+          {p.name}
+        </p>
         <p className="lp-headline">{headline(p)}</p>
         <p className="lp-specs">
           <span>
@@ -73,7 +85,11 @@ export function PlanListCard({ plan: p }: { plan: PlanSummary }) {
           </div>
         ) : (
           <div className="lp-price">
-            <b className="num">월 {won(p.monthlyPrice)}원</b>
+            <b className="num">
+              {drop > 0 && <span className="lp-was">월 {won(p.prevMonthlyPrice)}원</span>}
+              월 {won(p.monthlyPrice)}원
+              {drop > 0 && <span className="lp-drop">▼{won(drop)}원 인하</span>}
+            </b>
             <small>{after != null ? `${p.discountMonths}개월 이후 ${won(after)}원` : '할인 기간 없음'}</small>
           </div>
         )}

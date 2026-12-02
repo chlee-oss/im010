@@ -53,6 +53,21 @@ const rotateByDay = await (async () => {
   return (list) => [...list]
 })()
 
+// 요금제 변화(NEW · 가격 인하 · /new 막 등장했어요) — 화면(src/lib/planChanges.js)과 같은 파일, partnerOrder.js 를 함께 쓴다.
+// 운영 서버에 사본이 아직 없으면 /new 미리 렌더링만 건너뛴다 (그 주소는 화면 틀로 열린다)
+const planChanges = await (async () => {
+  for (const p of [join(HERE, 'planChanges.js'), join(HERE, '..', 'src', 'lib', 'planChanges.js')]) {
+    try {
+      await access(p)
+      return await import(pathToFileURL(p).href)
+    } catch {
+      // 다음 후보
+    }
+  }
+  console.warn('[prerender] planChanges.js 가 없어 /new(막 등장했어요) 미리 렌더링을 건너뜁니다')
+  return null
+})()
+
 const SITE = 'https://www.im010.co.kr'
 const API = (process.env.PRERENDER_API || SITE).replace(/\/$/, '')
 const OFFLINE = process.env.PRERENDER_OFFLINE === '1'
@@ -196,6 +211,7 @@ const SERVICES = {
   postpaid: { path: '/postpaid', title: 'im010 - 조건으로 찾고, 제휴사별로 비교해요', h1: '조건으로 찾고, 제휴사별로 비교해요', label: '조건으로 찾고, 제휴사별로 비교해요' },
   prepaid: { path: '/prepaid', title: 'im010 - 선불요금제를 알려 드릴게요', h1: '선불요금제를 알려 드릴게요', label: '선불요금제를 알려 드릴게요' },
   internet: { path: '/internet', title: 'im010 - 인터넷도 im010에서 한 번에', h1: '인터넷도 im010에서 한 번에', label: '인터넷도 im010에서 한 번에' },
+  new: { path: '/new', title: 'im010 - 막 등장했어요', h1: '막 등장했어요', label: '막 등장했어요' },
   ai: { path: '/ai', title: 'im010 - 나는 알뜰한 통신경험을 원해!', h1: '나는 알뜰한 통신경험을 원해!', label: '알뜰AI' },
 }
 // 메인 · 서비스 페이지 메뉴 (화면과 같은 4개, 알뜰AI 없음). 위아래 공통 메뉴에는 알뜰AI 를 따로 붙인다 (화면 헤더 · 푸터처럼)
@@ -455,6 +471,25 @@ const pageMeta = (key, auto, vars = {}) => {
         }]
       : [],
   )
+
+  // 막 등장했어요 (/new): 화면과 같은 규칙(planChanges.js)으로 재생성하는 날(05:00 기준) 목록
+  if (planChanges) {
+    const { fresh, dropped } = planChanges.recentChanges([...data.postpaid, ...data.prepaid])
+    const days = planChanges.CHANGE_DAYS
+    const droppedItem = (p) =>
+      planItem(p).replace('</li>', ` (월 ${won(p.prevMonthlyPrice)}원에서 ${won(p.prevMonthlyPrice - p.monthlyPrice)}원 인하)</li>`)
+    servicePage(
+      'new',
+      `최근 ${days}일 동안 새로 게시되거나 월 요금이 내려간 제휴사 요금제를 모았어요.`,
+      [
+        fresh.length ? `<h2>새로 나온 요금제 (${n(fresh)}개)</h2><ul>${fresh.map(planItem).join('')}</ul>` : '',
+        dropped.length ? `<h2>가격 내린 요금제 (${n(dropped)}개)</h2><ul>${dropped.map(droppedItem).join('')}</ul>` : '',
+        fresh.length || dropped.length ? '' : `<p>최근 ${days}일 동안 새로 나오거나 가격이 내린 요금제가 없어요. <a href="/postpaid">조건으로 요금제 찾아보기</a></p>`,
+      ].join('\n  '),
+      `최근 ${days}일 동안 새로 나온 요금제 ${n(fresh)}개, 월 요금이 내린 요금제 ${n(dropped)}개를 모았어요.`,
+      { count: (fresh.length + dropped.length).toLocaleString('ko-KR'), partners: new Set([...fresh, ...dropped].map((p) => p.partnerCode)).size },
+    )
+  }
 }
 
 // FAQ
