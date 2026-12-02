@@ -1,10 +1,13 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { MenuLabel } from '../components/MenuLabel'
 import { InternetBanner, InternetProducts } from '../components/Internet'
 import { NewPlans } from '../components/NewPlans'
 import { PrepaidPlans } from '../components/PlanSections'
 import { PlanFinder } from '../components/PlanFinder'
 import { WeeklyTabs } from '../components/WeeklyTabs'
 import { useHashScroll } from '../lib/scrollHold'
+import { useEndFade } from '../lib/useEndFade'
 import { SERVICE_MENU, type ServiceKey } from '../lib/serviceMenu'
 import { usePageTitle } from '../lib/usePageTitle'
 
@@ -60,6 +63,17 @@ export default function ServiceLandingPage({ service }: { service: ServiceKey })
   // /postpaid#partners 처럼 섹션 주소로 들어오면 그 섹션으로 (메인과 같은 방식)
   useHashScroll()
 
+  // 모바일 한 줄 메뉴: 지금 페이지 버튼이 가려져 있으면 보이도록 메뉴만 옆으로 민다 (페이지 스크롤은 그대로)
+  const tabsRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = tabsRef.current
+    const on = nav?.querySelector<HTMLElement>('a.on')
+    if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return
+    const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+    nav.scrollLeft = Math.max(0, left - 16)
+  }, [service])
+  useEndFade(tabsRef, service)
+
   return (
     <>
       <section className="service-hero">
@@ -69,16 +83,21 @@ export default function ServiceLandingPage({ service }: { service: ServiceKey })
           </nav>
           <h1>{page.h1}</h1>
           <p>{page.lead}</p>
-          <nav className="service-tabs" aria-label="서비스">
+        </div>
+      </section>
+      {/* 서비스 탭: 제목 영역 밖 독립 줄 — 모바일(760px 이하)은 짧은 이름 한 줄 · 옆으로 밀기 · 상단 고정 (pages.css .svc-bar) */}
+      <div className="svc-bar">
+        <div className="wrap">
+          <nav className="service-tabs" aria-label="서비스" ref={tabsRef}>
             {/* 메인 소개 아래 바로가기와 같은 목록 (lib/serviceMenu.js) */}
             {SERVICE_MENU.map((m) => (
               <Link key={m.key} to={m.path} className={m.key === service ? 'on' : ''} aria-current={m.key === service ? 'page' : undefined}>
-                {m.label}
+                <MenuLabel item={m} />
               </Link>
             ))}
           </nav>
         </div>
-      </section>
+      </div>
       {service === 'weekly' && <WeeklyTabs heading="이번 주 추천 기준" />}
       {service === 'postpaid' && <PlanFinder heading="조건 고르기" />}
       {service === 'prepaid' && <PrepaidPlans />}

@@ -118,9 +118,11 @@
 }
 
 /* 서비스별 랜딩 (/postpaid · /prepaid · /internet) */
-.service-hero { padding: 36px 0 8px; }
+.service-hero { padding: 36px 0 0; }
 .service-hero h1 { font-size:34px; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 10px; }
 .service-hero p { color: var(--gray-700); font-size:14px; line-height: 1.6; margin-bottom: 18px; }
+/* 서비스 탭 줄: 제목 영역 바로 아래 독립 줄 (모바일은 아래 @media 에서 한 줄 · 상단 고정) */
+.svc-bar { padding-bottom: 8px; }
 .service-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .service-tabs a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--gray-200); background: var(--white); font-size:14px; font-weight: 500; color: var(--gray-700); }
 .service-tabs a:hover { border-color: var(--primary); color: var(--primary-dark); }
@@ -135,9 +137,20 @@
 .nw-day small { font-size: 13px; font-weight: 500; color: var(--gray-500); }
 .nw-empty, .nw-none { background: var(--primary-soft); border-radius: 18px; padding: 28px; text-align: center; color: var(--gray-700); font-size: 14px; margin-top: 18px; }
 .nw-empty a { display: inline-block; margin-top: 10px; font-weight: 700; color: var(--primary); }
-@media (max-width: 640px) {
-  .service-hero { padding: 24px 0 4px; }
-  .service-hero h1 { font-size:34px; }
+/* 모바일: 제목 영역 압축(경로 숨김 · 제목 24px · 설명 2줄) + 서비스 탭 짧은 이름 한 줄 · 옆으로 밀기 · 헤더(68px) 아래 고정 */
+@media (max-width: 760px) {
+  .service-hero { padding: 14px 0 0; }
+  .service-hero .breadcrumb { display: none; }
+  .service-hero h1 { font-size: 24px; line-height: 1.3; margin-bottom: 6px; }
+  .service-hero p { margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .svc-bar { position: sticky; top: 68px; z-index: 50; padding-bottom: 0; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--gray-200); }
+  .svc-bar .service-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 8px 0; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+  .svc-bar .service-tabs.at-end { -webkit-mask-image: none; mask-image: none; }
+  .svc-bar .service-tabs::-webkit-scrollbar { display: none; }
+  .svc-bar .service-tabs a { flex-shrink: 0; padding: 7px 14px; }
+  .svc-bar + section { padding-top: 22px; }
+  /* 섹션 주소(#partners 등)로 이동할 때 헤더(68px) + 고정 탭 줄(약 53px) 아래로 */
+  .svc-bar ~ section[id], .svc-bar ~ section [id] { scroll-margin-top: 132px; }
 }
 
 /* ---------- im010 금주의 요금을 추천해요 (메인 · /postpaid, components/WeeklyTabs) ---------- */
