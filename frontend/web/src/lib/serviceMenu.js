@@ -8,4 +8,5 @@ export const SERVICE_MENU = [
   { key: 'postpaid', path: '/postpaid', label: '조건으로 찾고, 제휴사별로 비교해요' },
   { key: 'prepaid', path: '/prepaid', label: '선불요금제를 알려 드릴게요' },
   { key: 'internet', path: '/internet', label: '인터넷도 im010에서 한 번에' },
+  { key: 'new', path: '/new', label: '막 등장했어요' },
 ]

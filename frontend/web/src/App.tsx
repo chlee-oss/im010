@@ -31,6 +31,7 @@ export default function App() {
             <Route path="/postpaid" element={<ServiceLandingPage key="postpaid" service="postpaid" />} />
             <Route path="/prepaid" element={<ServiceLandingPage key="prepaid" service="prepaid" />} />
             <Route path="/internet" element={<ServiceLandingPage key="internet" service="internet" />} />
+            <Route path="/new" element={<ServiceLandingPage key="new" service="new" />} />
             <Route path="/plans/:id" element={<PlanDetailPage />} />
             <Route path="/terms/:slug" element={<TermsPage />} />
             <Route path="/faq" element={<FaqPage />} />

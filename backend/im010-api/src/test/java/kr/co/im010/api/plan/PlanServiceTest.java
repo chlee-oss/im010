@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -28,7 +30,34 @@ class PlanServiceTest {
     static PlanRow row(long id, String type, String status, BigDecimal gb, String network, String tags) {
         return new PlanRow(id, "mv", "마블링", type, status, "넉넉 11GB+", "데이터 11GB + 매일 2GB", gb, "1Mbps",
                 "기본 제공", "기본 제공", network, "5G", "POSTPAID".equals(type) ? 16500 : null,
-                "PREPAID".equals(type) ? 6600 : null, null, null, null, tags, LocalDate.of(2026, 10, 1), null, null);
+                "PREPAID".equals(type) ? 6600 : null, null, null, null, tags, LocalDate.of(2026, 10, 1), null, null, null, null);
+    }
+
+    static final OffsetDateTime FIRST = OffsetDateTime.of(2026, 11, 1, 3, 0, 0, 0, ZoneOffset.UTC);
+    static final OffsetDateTime NOW_VERSION = OffsetDateTime.of(2026, 12, 1, 3, 0, 0, 0, ZoneOffset.UTC);
+
+    /** 월 요금 price 로 게시 중이고, 바로 앞 게시 버전 월 요금이 prev 인 후불 요금제 */
+    static PlanRow changed(Integer price, Integer prev) {
+        return new PlanRow(9, "mv", "마블링", "POSTPAID", "PUBLISHED", "넉넉 11GB+", "데이터 11GB", BigDecimal.TEN, null,
+                null, null, "SKT", "LTE", price, null, null, null, null, "", LocalDate.of(2026, 12, 1), NOW_VERSION, null, FIRST, prev);
+    }
+
+    @Test
+    void summaryCarriesFirstPublishedAndPriceDropOnlyWhenCheaper() {
+        PlanSummary dropped = PlanSummary.from(changed(15400, 16500));
+        assertThat(dropped.firstPublishedAt()).isEqualTo(FIRST);
+        assertThat(dropped.priceDroppedAt()).isEqualTo(NOW_VERSION);
+        assertThat(dropped.prevMonthlyPrice()).isEqualTo(16500);
+
+        // 올랐거나 같거나 앞 버전이 없으면 인하 아님
+        for (PlanSummary s : List.of(PlanSummary.from(changed(17600, 16500)), PlanSummary.from(changed(16500, 16500)),
+                PlanSummary.from(changed(16500, null)))) {
+            assertThat(s.priceDroppedAt()).isNull();
+            assertThat(s.prevMonthlyPrice()).isNull();
+            assertThat(s.firstPublishedAt()).isEqualTo(FIRST);
+        }
+        // 선불(월 요금 없음)은 인하 대상이 아님
+        assertThat(PlanSummary.from(row(3, "PREPAID", "PUBLISHED", BigDecimal.ONE, "KT", "")).priceDroppedAt()).isNull();
     }
 
     @Test

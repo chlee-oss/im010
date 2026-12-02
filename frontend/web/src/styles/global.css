@@ -392,3 +392,5 @@ footer{background:var(--ink); color:rgba(255,255,255,0.72); padding:48px 0 28px;
 .home-jump{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;}
 .home-jump a{padding:6px 12px; border-radius:999px; background:#fff; border:1px solid var(--gray-200); font-size:14px; font-weight:600; color:var(--gray-700);}
 .home-jump a:hover{border-color:var(--primary); color:var(--primary);}
+/* 막 등장했어요 옆 개수 */
+.home-jump a .jump-n{display:inline-block; min-width:18px; margin-left:6px; padding:0 6px; border-radius:999px; background:#E8403A; color:#fff; font-size:12px; font-weight:700; line-height:18px; text-align:center;}

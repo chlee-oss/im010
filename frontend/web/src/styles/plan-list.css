@@ -20,6 +20,10 @@
 .lp-badge.navy { background: var(--primary-soft); color: var(--ink); }
 .lp-badge.pink { background: #FFE9F3; color: #E0368A; }
 .lp-badge.green { background: #E6F6EC; color: #1E8E4E; }
+/* 요금제 변화 (lib/planChanges): 이름 앞 NEW · 가격 인하(이전 가격 취소선 + 인하 금액) */
+.lp-name .lp-new { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .3px; vertical-align: 1px; }
+.lp-price .lp-was { display: block; font-size: 13px; font-weight: 500; color: var(--gray-500); text-decoration: line-through; letter-spacing: 0; margin-bottom: 2px; }
+.lp-drop { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 7px; border-radius: 6px; background: #FDECEC; color: #E8403A; font-size: 13px; font-weight: 700; letter-spacing: 0; vertical-align: 2px; white-space: nowrap; }
 .lp-name { font-size:14px; color: var(--gray-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp-headline { font-size:17px; font-weight: 800; letter-spacing: -0.5px; }
 .lp-specs { display: flex; gap: 16px; color: var(--gray-700); font-size:14px; flex-wrap: wrap; }

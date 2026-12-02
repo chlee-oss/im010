@@ -38,6 +38,11 @@ export interface PlanSummary {
   priceAfterDiscount: number | null
   /** 메인 "제휴사별 요금제" 노출 순서 (백오피스 PR-01 지정), 없으면 null */
   mainPick: 1 | 2 | null
+  /** 처음 게시된 시각 (NEW 표시 · 막 등장했어요, lib/planChanges) */
+  firstPublishedAt: string | null
+  /** 바로 앞 게시 버전보다 월 요금이 내려갔으면 그 게시 시각 · 앞 가격, 아니면 null */
+  priceDroppedAt: string | null
+  prevMonthlyPrice: number | null
 }
 
 export interface PlanDetail {

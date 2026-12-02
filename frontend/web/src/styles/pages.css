@@ -125,6 +125,16 @@
 .service-tabs a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--gray-200); background: var(--white); font-size:14px; font-weight: 500; color: var(--gray-700); }
 .service-tabs a:hover { border-color: var(--primary); color: var(--primary-dark); }
 .service-tabs a.on { background: var(--primary); border-color: var(--primary); color: var(--white); }
+
+/* 막 등장했어요 (/new): 새로 나온 · 가격 내린 탭 + 날짜 묶음 */
+.nw-tabs { display: flex; gap: 8px; margin: 6px 0 4px; }
+.nw-tabs button { font: inherit; font-size: 14px; font-weight: 700; padding: 9px 16px; border-radius: 12px; border: 1px solid var(--gray-200); background: var(--white); color: var(--gray-700); cursor: pointer; }
+.nw-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.nw-tabs button span { font-weight: 500; opacity: .75; margin-left: 4px; }
+.nw-day { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 10px; font-size: 15px; font-weight: 700; }
+.nw-day small { font-size: 13px; font-weight: 500; color: var(--gray-500); }
+.nw-empty, .nw-none { background: var(--primary-soft); border-radius: 18px; padding: 28px; text-align: center; color: var(--gray-700); font-size: 14px; margin-top: 18px; }
+.nw-empty a { display: inline-block; margin-top: 10px; font-weight: 700; color: var(--primary); }
 @media (max-width: 640px) {
   .service-hero { padding: 24px 0 4px; }
   .service-hero h1 { font-size:34px; }
