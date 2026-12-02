@@ -394,3 +394,15 @@ footer{background:var(--ink); color:rgba(255,255,255,0.72); padding:48px 0 28px;
 .home-jump a:hover{border-color:var(--primary); color:var(--primary);}
 /* 막 등장했어요 옆 개수 */
 .home-jump a .jump-n{display:inline-block; min-width:18px; margin-left:6px; padding:0 6px; border-radius:999px; background:#E8403A; color:#fff; font-size:12px; font-weight:700; line-height:18px; text-align:center;}
+
+/* 서비스 메뉴 이름 (components/MenuLabel): PC 긴 이름 · 모바일 짧은 이름 */
+.lbl-short{display:none;}
+@media (max-width:760px){
+  .lbl-long{display:none;}
+  .lbl-short{display:inline;}
+  /* 메인 바로가기도 한 줄 · 옆으로 밀기 (상단 고정은 서비스 페이지만) */
+  .home-jump{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; -webkit-mask-image:linear-gradient(to right,#000 88%,transparent); mask-image:linear-gradient(to right,#000 88%,transparent);}
+  .home-jump.at-end{-webkit-mask-image:none; mask-image:none;}
+  .home-jump::-webkit-scrollbar{display:none;}
+  .home-jump a{flex-shrink:0; white-space:nowrap;}
+}

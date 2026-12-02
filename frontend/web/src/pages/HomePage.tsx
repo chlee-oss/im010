@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import { AiCard } from '../components/AiCard'
 import { Analysis } from '../components/Insights'
 import { InternetBanner, InternetProducts } from '../components/Internet'
+import { MenuLabel } from '../components/MenuLabel'
 import { PrepaidPlans } from '../components/PlanSections'
 import { PlanFinder } from '../components/PlanFinder'
 import { WeeklyTabs } from '../components/WeeklyTabs'
@@ -14,6 +15,7 @@ import { useApi } from '../lib/useApi'
 import { usePageTitle } from '../lib/usePageTitle'
 import { useToast } from '../lib/toast'
 import { useRecentCount } from '../lib/useRecentCount'
+import { useEndFade } from '../lib/useEndFade'
 import Icon from '../components/Icon'
 
 /**
@@ -26,6 +28,9 @@ export default function HomePage() {
   const toast = useToast()
   const partners = [...usePartners().values()]
   const newCount = useRecentCount()
+  // 모바일 한 줄 바로가기: 끝까지 밀면 오른쪽 흐림 없앰
+  const jumpRef = useRef<HTMLElement>(null)
+  useEndFade(jumpRef, newCount)
 
   useEffect(() => {
     // /go/internet 이 신청 URL이 없어 되돌려 보낸 경우
@@ -60,11 +65,11 @@ export default function HomePage() {
             </p>
           )}
           {/* 섹션별 독립 주소 — 검색엔진이 메뉴 구조를 알 수 있게 일반 링크로 (서비스 랜딩) */}
-          <nav className="home-jump" aria-label="바로가기">
+          <nav className="home-jump" aria-label="바로가기" ref={jumpRef}>
             {/* 서비스 페이지 위 탭 · 미리 렌더링 메뉴와 같은 목록 (lib/serviceMenu.js) */}
             {SERVICE_MENU.map((m) => (
               <Link key={m.key} to={m.path}>
-                {m.label}
+                <MenuLabel item={m} />
                 {/* 막 등장했어요: 지금 모아 둔 요금제 수 (0이면 숨김) */}
                 {m.key === 'new' && newCount > 0 && (
                   <span className="jump-n" aria-label={`${newCount}개`}>
