@@ -35,7 +35,7 @@ class SitemapServiceTest {
 
     static PlanRow plan(long id, String type, LocalDate collectedOn) {
         return new PlanRow(id, "mv", "마블링", type, "PUBLISHED", "넉넉 11GB+", "데이터 11GB", BigDecimal.TEN, null, null,
-                null, "SKT", "LTE", 10000, null, null, null, null, "", collectedOn, null, null);
+                null, "SKT", "LTE", 10000, null, null, null, null, "", collectedOn, null, null, null, null);
     }
 
     static OffsetDateTime utc(int month, int day, int hour) {
@@ -62,7 +62,7 @@ class SitemapServiceTest {
         List<SitemapService.Url> urls = service.urls();
 
         assertThat(urls).extracting(SitemapService.Url::path).containsExactly(
-                "/", "/weekly", "/postpaid", "/prepaid", "/internet", "/faq", "/ai", "/ai/mobile", "/ai/misc",
+                "/", "/weekly", "/postpaid", "/prepaid", "/internet", "/new", "/faq", "/ai", "/ai/mobile", "/ai/misc",
                 "/ai/posts/6/11%EC%9B%94%20%EC%9A%94%EA%B8%88%EC%A0%9C%20%26%20%ED%98%9C%ED%83%9D",
                 "/ai/posts/2/old-post", "/plans/29", "/plans/24");
         java.util.Map<String, LocalDate> lastmod = new java.util.HashMap<>();
@@ -73,6 +73,8 @@ class SitemapServiceTest {
         assertThat(lastmod.get("/postpaid")).isEqualTo(LocalDate.of(2026, 11, 8));
         assertThat(lastmod.get("/prepaid")).isEqualTo(LocalDate.of(2026, 11, 5));
         assertThat(lastmod.get("/internet")).isNull();
+        // 막 등장했어요 = 가장 최근 게시일 (테스트 요금제는 게시 시각이 없어 null)
+        assertThat(lastmod.get("/new")).isNull();
         assertThat(lastmod.get("/faq")).isEqualTo(LocalDate.of(2026, 10, 20));
         assertThat(lastmod.get("/ai/mobile")).isEqualTo(LocalDate.of(2026, 11, 10));
         assertThat(lastmod.get("/ai/misc")).isNull();   // 글 없는 카테고리

@@ -87,6 +87,9 @@ public class SitemapService {
         urls.add(new Url("/postpaid", latest(postpaid)));
         urls.add(new Url("/prepaid", latest(prepaid)));
         urls.add(new Url("/internet", null));
+        // 막 등장했어요 — 새 요금제 · 가격 인하는 모두 버전 게시로 생기므로 가장 최근 게시일
+        urls.add(new Url("/new", plans.stream().map(PlanRow::publishedAt).filter(Objects::nonNull)
+                .max(Comparator.naturalOrder()).map(SitemapService::day).orElse(null)));
         urls.add(new Url("/faq", latestFaq));
         urls.add(new Url("/ai", posts.stream().map(SitemapService::lastmod).max(Comparator.naturalOrder()).orElse(null)));
         for (AiCategoryRow c : categories) {

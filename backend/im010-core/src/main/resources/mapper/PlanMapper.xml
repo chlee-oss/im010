@@ -25,7 +25,14 @@
         array_to_string(v.tags, '|')         AS tags,
         v.collected_on,
         v.published_at,
-        p.main_pick
+        p.main_pick,
+        <!-- 처음 게시된 시각 (고객 화면 NEW 표시). 게시 전에 대체된 버전은 뺀다 -->
+        (SELECT min(f.published_at) FROM plan_version f
+          WHERE f.plan_id = p.id AND f.published_at IS NOT NULL AND f.discarded_at IS NULL) AS first_published_at,
+        <!-- 바로 앞에 게시됐던 버전의 월 요금 (가격 인하 표시). "앞 버전" 기준은 PlanAdminMapper.findPreviousPublished 와 같다 -->
+        (SELECT pv.monthly_price FROM plan_version pv
+          WHERE pv.plan_id = p.id AND pv.published_at IS NOT NULL AND pv.discarded_at IS NULL AND pv.version_no &lt; v.version_no
+          ORDER BY pv.version_no DESC LIMIT 1) AS prev_monthly_price
     </sql>
 
     <sql id="planFrom">
