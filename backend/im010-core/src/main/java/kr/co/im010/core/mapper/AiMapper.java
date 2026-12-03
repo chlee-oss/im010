@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import kr.co.im010.core.row.AiCategoryRow;
+import kr.co.im010.core.row.AiFeedRow;
 import kr.co.im010.core.row.AiPostListRow;
 import kr.co.im010.core.row.AiPostRow;
 import kr.co.im010.core.row.AiPostWrite;
@@ -56,6 +57,9 @@ public interface AiMapper {
 
     /** sitemap.xml — 고객에게 보이는 글 전부 (최신순) */
     List<AiSitemapRow> findSitemapEntries();
+
+    /** rss.xml — 고객에게 보이는 글 최신순 limit 개 */
+    List<AiFeedRow> findFeedPosts(@Param("limit") int limit);
 
     /** 이전 글(더 오래된) · 다음 글(더 최근) — 같은 카테고리 */
     AiPostListRow findOlder(@Param("categoryCode") String categoryCode, @Param("publishAt") OffsetDateTime publishAt,
