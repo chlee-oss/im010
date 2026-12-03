@@ -112,6 +112,15 @@
         ORDER BY p.publish_at DESC, p.id DESC
     </select>
 
+    <select id="findFeedPosts" resultType="kr.co.im010.core.row.AiFeedRow">
+        SELECT p.id, p.slug, p.title, c.name AS category_name, c.slug AS category_slug, p.card_summary, p.seo_description,
+               array_to_string(p.ai_summary, E'\n') AS ai_summary, p.thumbnail_url, p.publish_at
+        FROM ai_post p JOIN ai_category c ON c.code = p.category_code
+        WHERE <include refid="visible"/>
+        ORDER BY p.publish_at DESC, p.id DESC
+        LIMIT #{limit}
+    </select>
+
     <select id="findOlder" resultType="kr.co.im010.core.row.AiPostListRow">
         SELECT <include refid="listColumns"/>
         FROM ai_post p JOIN ai_category c ON c.code = p.category_code
