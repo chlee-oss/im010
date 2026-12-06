@@ -170,13 +170,32 @@
         VALUES (#{partnerCode}, 'MANUAL', #{runOn}, #{requestedBy})
     </insert>
 
-    <select id="findRuns" resultType="kr.co.im010.core.row.CrawlRunAdminRow">
+    <sql id="runSelect">
         SELECT r.id, r.job_id, j.trigger, j.attempt, r.partner_code, pt.name AS partner_name, r.url_type, r.run_on,
                r.result, r.url_count, r.collected_count, r.new_count, r.changed_count, r.ended_count, r.message,
-               r.started_at, r.finished_at
+               r.started_at, r.finished_at,
+               -- 건수 감소로 '이상'인 그 제휴사 · 유형의 가장 최근 실행만 확인 후 반영할 수 있다
+               (r.result = 'ABNORMAL' AND r.message LIKE '직전 정상 수집%'
+                AND NOT EXISTS (SELECT 1 FROM crawl_run n WHERE n.partner_code = r.partner_code
+                                AND n.url_type = r.url_type AND n.id > r.id)) AS acceptable,
+               (SELECT a.requested_by FROM crawl_job a WHERE a.accepted_run_id = r.id ORDER BY a.id DESC LIMIT 1) AS accepted_by
         FROM crawl_run r
         JOIN crawl_job j ON j.id = r.job_id
         JOIN partner pt ON pt.code = r.partner_code
+    </sql>
+
+    <select id="findRun" resultType="kr.co.im010.core.row.CrawlRunAdminRow">
+        <include refid="runSelect"/>
+        WHERE r.id = #{id}
+    </select>
+
+    <insert id="insertAcceptJob">
+        INSERT INTO crawl_job (partner_code, trigger, url_types, attempt, run_on, requested_by, accepted_run_id)
+        VALUES (#{partnerCode}, 'ACCEPT', ARRAY[#{urlType}]::text[], #{attempt}, #{runOn}, #{requestedBy}, #{runId})
+    </insert>
+
+    <select id="findRuns" resultType="kr.co.im010.core.row.CrawlRunAdminRow">
+        <include refid="runSelect"/>
         WHERE r.run_on BETWEEN #{from} AND #{to}
           <if test="partnerCode != null">AND r.partner_code = #{partnerCode}</if>
           <if test="urlType != null">AND r.url_type = #{urlType}</if>

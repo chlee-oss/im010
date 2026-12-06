@@ -145,6 +145,12 @@ public class PartnerAdminController {
         return service.runNow(code);
     }
 
+    @PostMapping("/runs/{id}/accept")
+    @RequiresPermission(program = BA, action = Action.EDIT)
+    public CrawlRunAdminRow acceptAbnormal(@PathVariable long id) {
+        return service.acceptAbnormal(id);
+    }
+
     @GetMapping("/runs")
     @RequiresPermission(program = BA, action = Action.VIEW)
     public List<CrawlRunAdminRow> runs(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,

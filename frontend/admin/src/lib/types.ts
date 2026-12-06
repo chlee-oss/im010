@@ -186,7 +186,7 @@ export interface PartnerTab {
 export interface Run {
   id: number
   jobId: number
-  trigger: 'SCHEDULE' | 'MANUAL' | 'RETRY'
+  trigger: 'SCHEDULE' | 'MANUAL' | 'RETRY' | 'ACCEPT'
   attempt: number
   partnerCode: string
   partnerName: string
@@ -201,6 +201,9 @@ export interface Run {
   message: string | null
   startedAt: string
   finishedAt: string
+  /** 건수 감소로 '이상'인 가장 최근 실행 — [확인 후 반영] 가능 */
+  acceptable: boolean
+  acceptedBy: string | null
 }
 
 // ---------- 3-2: 환경설정 · 접수 · 인터넷 ----------
