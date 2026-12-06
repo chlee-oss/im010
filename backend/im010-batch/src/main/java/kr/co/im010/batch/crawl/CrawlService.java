@@ -147,7 +147,10 @@ public class CrawlService {
         }
         List<ParsedPlan> plans = List.copyOf(unique.values());
         Integer last = crawlMapper.findLastSuccessCount(job.partnerCode(), type);
-        if (last != null && plans.size() < last * props.minKeepRatio()) {
+        if ("ACCEPT".equals(job.trigger())) {
+            // 운영자가 '이상'을 확인함: 사이트에서 실제로 줄어든 것 — 건수 감소 조건만 건너뛴다
+            log.info("이상 확인 후 반영 — {} {} : 직전 정상 {}건 → {}건", job.partnerCode(), type, last, plans.size());
+        } else if (last != null && plans.size() < last * props.minKeepRatio()) {
             return applier.recordFailure(job, type, "ABNORMAL", startedAt, urls.size(), plans.size(),
                     "직전 정상 수집 %d건 → %d건".formatted(last, plans.size()));
         }

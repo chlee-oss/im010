@@ -21,6 +21,8 @@ public record CrawlRunAdminRow(
         int endedCount,
         String message,
         OffsetDateTime startedAt,
-        OffsetDateTime finishedAt
+        OffsetDateTime finishedAt,
+        boolean acceptable,
+        String acceptedBy
 ) {
 }

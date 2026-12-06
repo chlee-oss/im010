@@ -36,7 +36,7 @@ export function planChangeLabel(state: string, change: string | null): string | 
 }
 
 export const RUN_RESULT: Record<string, string> = { SUCCESS: '성공', FAILED: '실패', ABNORMAL: '이상' }
-export const TRIGGER: Record<string, string> = { SCHEDULE: '스케줄', MANUAL: '즉시 실행', RETRY: '재시도' }
+export const TRIGGER: Record<string, string> = { SCHEDULE: '스케줄', MANUAL: '즉시 실행', RETRY: '재시도', ACCEPT: '확인 후 반영' }
 
 /** 항목 이름 (수집 건 changedFields · editedFields, 버전 supplementedFields 공통) */
 export const FIELD: Record<string, string> = {

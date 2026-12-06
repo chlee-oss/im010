@@ -88,6 +88,13 @@ public interface PartnerAdminMapper {
     void insertManualJob(@Param("partnerCode") String partnerCode, @Param("runOn") LocalDate runOn,
                          @Param("requestedBy") String requestedBy);
 
+    CrawlRunAdminRow findRun(@Param("id") long id);
+
+    /** '이상' 확인 후 반영: 그 유형만, 건수 감소 조건 없이 다시 수집 (attempt = 최대 → 실패해도 재시도 안 함) */
+    void insertAcceptJob(@Param("partnerCode") String partnerCode, @Param("urlType") String urlType,
+                         @Param("attempt") int attempt, @Param("runOn") LocalDate runOn,
+                         @Param("requestedBy") String requestedBy, @Param("runId") long runId);
+
     List<CrawlRunAdminRow> findRuns(@Param("from") LocalDate from, @Param("to") LocalDate to,
                                     @Param("partnerCode") String partnerCode, @Param("urlType") String urlType,
                                     @Param("result") String result, @Param("limit") int limit);

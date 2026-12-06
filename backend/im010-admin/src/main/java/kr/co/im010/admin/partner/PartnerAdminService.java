@@ -45,6 +45,8 @@ public class PartnerAdminService {
     private static final Pattern CODE = Pattern.compile("^[a-z0-9]{2,10}$");
     private static final Pattern COLOR = Pattern.compile("^#[0-9A-Fa-f]{6}$");
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    /** 확인 후 반영 작업은 실패해도 재시도하지 않는다 (배치 최대 시도 횟수와 같은 값) */
+    private static final int ACCEPT_ATTEMPT = 3;
 
     public record PartnerRequest(String code, String name, String chipBg, String chipFg, String homepageUrl,
                                  boolean exposed, int sortOrder) {
@@ -283,6 +285,31 @@ public class PartnerAdminService {
         partnerMapper.insertManualJob(code, LocalDate.now(KST), CurrentAdmin.get().loginId());
         audit.action(SCHEDULE_PROGRAM, "RUN_NOW", code, null);
         return find(code);
+    }
+
+    /**
+     * [확인 후 반영]: 사이트에서 요금제가 실제로 줄어 '이상'(직전 정상 대비 50% 넘게 감소)으로 남은 수집을 운영자가 확인하면,
+     * 그 제휴사 · 유형만 건수 감소 조건 없이 다시 수집한다. 사라진 요금제는 판매 종료, 새 요금제는 점검 대기로 들어간다.
+     */
+    @Transactional
+    public CrawlRunAdminRow acceptAbnormal(long runId) {
+        CrawlRunAdminRow run = partnerMapper.findRun(runId);
+        if (run == null) {
+            throw ApiException.notFound("실행 이력");
+        }
+        if (!run.acceptable()) {
+            throw ApiException.conflict("건수 감소로 '이상'인 가장 최근 실행만 확인 후 반영할 수 있습니다");
+        }
+        if (run.acceptedBy() != null) {
+            throw ApiException.conflict("이미 확인 후 반영을 요청한 실행입니다");
+        }
+        if (partnerMapper.existsWaitingJob(run.partnerCode())) {
+            throw ApiException.conflict("이미 대기 중이거나 실행 중인 수집이 있습니다");
+        }
+        partnerMapper.insertAcceptJob(run.partnerCode(), run.urlType(), ACCEPT_ATTEMPT, LocalDate.now(KST),
+                CurrentAdmin.get().loginId(), runId);
+        audit.action(SCHEDULE_PROGRAM, "ACCEPT_ABNORMAL", run.partnerCode(), run.urlType() + " " + run.message());
+        return partnerMapper.findRun(runId);
     }
 
     public List<CrawlRunAdminRow> runs(LocalDate from, LocalDate to, String partner, String urlType, String result) {

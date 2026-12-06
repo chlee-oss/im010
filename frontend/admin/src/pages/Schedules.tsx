@@ -140,7 +140,16 @@ function RunsTab() {
   const [to, setTo] = useState(today())
   const [partner, setPartner] = useState('')
   const [result, setResult] = useState('')
-  const { data, error } = useLoad(() => get<Run[]>('/runs' + qs({ from, to, partner, result })), [from, to, partner, result])
+  const { data, error, reload } = useLoad(() => get<Run[]>('/runs' + qs({ from, to, partner, result })), [from, to, partner, result])
+  const { can } = useMe()
+  const { run, busy } = useRun()
+  const accept = (r: Run) => {
+    const ok = window.confirm(
+      `${r.partnerName} ${URL_TYPE[r.urlType]} — ${r.message}\n\n사이트에서 요금제가 실제로 줄어든 것이 맞나요?\n` +
+        '확인하면 건수 감소 조건 없이 다시 수집합니다. 사이트에서 사라진 요금제는 판매 종료되고, 새 요금제는 점검 대기로 올라옵니다.',
+    )
+    if (ok) void run(() => post(`/runs/${r.id}/accept`, {}), () => '다시 수집을 요청했습니다. 1분 안에 실행됩니다').then(() => reload())
+  }
   return (
     <>
       <div className="filter-row">
@@ -200,7 +209,7 @@ function RunsTab() {
                 <td>{URL_TYPE[r.urlType]}</td>
                 <td>
                   {TRIGGER[r.trigger]}
-                  {r.attempt > 1 && ` ${r.attempt}회차`}
+                  {r.attempt > 1 && r.trigger !== 'ACCEPT' && ` ${r.attempt}회차`}
                 </td>
                 <td>{r.result === 'SUCCESS' ? '성공' : <Badge tone="red">⚠ {RUN_RESULT[r.result]}</Badge>}</td>
                 <td className="num">{r.urlCount}</td>
@@ -208,7 +217,21 @@ function RunsTab() {
                 <td className="num">{r.newCount}</td>
                 <td className="num">{r.changedCount}</td>
                 <td className="num">{r.endedCount}</td>
-                <td className="muted">{r.message ?? ''}</td>
+                <td className="muted">
+                  {r.message ?? ''}
+                  {r.acceptedBy ? (
+                    <div className="small">확인 후 반영 요청 · {r.acceptedBy}</div>
+                  ) : (
+                    r.acceptable &&
+                    can('BA-01', 'EDIT') && (
+                      <div>
+                        <button disabled={busy} onClick={() => accept(r)}>
+                          확인 후 반영
+                        </button>
+                      </div>
+                    )
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
