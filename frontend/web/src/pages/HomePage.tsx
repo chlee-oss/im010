@@ -1,38 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import { AiCard } from '../components/AiCard'
+import { PartnerStrip, QuickCards, YearEndCheck } from '../components/HomeR2'
 import { Analysis } from '../components/Insights'
-import { InternetBanner, InternetProducts } from '../components/Internet'
-import { MenuLabel } from '../components/MenuLabel'
-import { PrepaidPlans } from '../components/PlanSections'
-import { PlanFinder } from '../components/PlanFinder'
+import { MasterBanner } from '../components/MasterBanner'
+import { HomeFind } from '../components/HomeFind'
 import { WeeklyTabs } from '../components/WeeklyTabs'
-import { usePartners } from '../lib/partners'
-import { SERVICE_MENU } from '../lib/serviceMenu'
 import { useHashScroll } from '../lib/scrollHold'
 import { useApi } from '../lib/useApi'
 import { usePageTitle } from '../lib/usePageTitle'
 import { useToast } from '../lib/toast'
-import { useRecentCount } from '../lib/useRecentCount'
-import { useEndFade } from '../lib/useEndFade'
-import { useSwipeHint } from '../lib/useSwipeHint'
 import Icon from '../components/Icon'
 
 /**
- * 메인 (시안 B-1): 서비스 소개 → im010 금주의 요금을 추천해요 → 조건으로 찾고, 제휴사별로 비교해요
- * (예전 직접 찾기 + 제휴사별 요금제를 합침) → 선불요금제 → 인터넷 → 알뜰AI → 요금제분석
+ * 메인 (리뉴얼 R2 · 연말, 2026-12): 마스터 배너 5장(2안 판 대신 그림) → 바로가기 카드 4개(배너에 겹쳐 올림)
+ * → im010 금주의 요금 → 요금제 찾기(알뜰폰 · 선불폰 · 인터넷 · 중고폰 탭) → 연말 점검 띠 → 알뜰AI
+ * → 요금제분석 → 제휴사 · 기준일 띠. 기획: 목업 기획안 R2 (배너 · 연말 장치는 MasterBanner · styles/home-r2.css)
  */
 export default function HomePage() {
   usePageTitle()
   const location = useLocation()
   const toast = useToast()
-  const partners = [...usePartners().values()]
-  const newCount = useRecentCount()
-  // 모바일 한 줄 바로가기: 끝까지 밀면 오른쪽 흐림 없앰
-  const jumpRef = useRef<HTMLElement>(null)
-  useEndFade(jumpRef, newCount)
-  useSwipeHint(jumpRef)
 
   useEffect(() => {
     // /go/internet 이 신청 URL이 없어 되돌려 보낸 경우
@@ -46,52 +35,18 @@ export default function HomePage() {
 
   return (
     <>
-      <section className="home-intro">
-        <div className="wrap">
-          <h1>
-            합리적인 알뜰한 통신생활!
-            <span className="line2">
-              알뜰폰과 인터넷은 <b>im010</b>이 추천해 드릴게요.
-            </span>
-          </h1>
-          {partners.length > 0 && (
-            <p className="intro-partners">
-              <span className="intro-avatars" aria-hidden="true">
-                {partners.map((p) => (
-                  <span key={p.code} style={{ background: p.chipBg, color: p.chipFg }}>
-                    {p.name.slice(0, 1)}
-                  </span>
-                ))}
-              </span>
-              제휴사 {partners.length}곳 요금제를 같은 기준으로 비교해요
-            </p>
-          )}
-          {/* 섹션별 독립 주소 — 검색엔진이 메뉴 구조를 알 수 있게 일반 링크로 (서비스 랜딩) */}
-          <nav className="home-jump" aria-label="바로가기" ref={jumpRef}>
-            {/* 서비스 페이지 위 탭 · 미리 렌더링 메뉴와 같은 목록 (lib/serviceMenu.js) */}
-            {SERVICE_MENU.map((m) => (
-              <Link key={m.key} to={m.path}>
-                <MenuLabel item={m} />
-                {/* 막 등장했어요: 지금 모아 둔 요금제 수 (0이면 숨김) */}
-                {m.key === 'new' && newCount > 0 && (
-                  <span className="jump-n" aria-label={`${newCount}개`}>
-                    {newCount}
-                  </span>
-                )}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </section>
+      {/* 검색엔진 · 화면 읽기용 제목 (화면에서는 마스터 배너가 대신한다) */}
+      <h1 className="sr-only">합리적인 알뜰한 통신생활! 알뜰폰과 인터넷은 im010이 추천해 드릴게요.</h1>
+      <MasterBanner />
+      <QuickCards />
 
       <WeeklyTabs />
 
-      <PlanFinder />
-      <PrepaidPlans />
-      <InternetBanner />
-      <InternetProducts />
+      <HomeFind />
+      <YearEndCheck />
       <AiLatest />
       <Analysis />
+      <PartnerStrip />
     </>
   )
 }

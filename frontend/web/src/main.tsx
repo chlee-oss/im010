@@ -5,6 +5,7 @@ import './styles/global.css'
 import './styles/pages.css'
 import './styles/plan-list.css'
 import './styles/ai.css'
+import './styles/home-r2.css'
 import App from './App.tsx'
 import EnvBadge from './components/EnvBadge'
 

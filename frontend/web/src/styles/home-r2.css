@@ -1,0 +1,169 @@
+/* 메인 리뉴얼 R2(연말) — 마스터 배너(2안 판 대신 그림) · 바로가기 카드 · 연말 점검 띠 · 제휴사 띠
+   연말 장치(꼬마전구 · 눈 · 리본 · 바탕색)는 이 파일에만 있어 1월에 걷어 내기 쉽다 */
+:root{--night:#0A2463; --warm:#E5383B;}
+.sr-only{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}
+
+/* 마스터 배너 */
+.mb{position:relative; padding:0;}
+.mb-track{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; scroll-behavior:smooth;}
+.mb-track::-webkit-scrollbar{display:none;}
+.mb-track:focus-visible{outline:3px solid #fff; outline-offset:-6px;}
+.mbs{flex:0 0 100%; scroll-snap-align:start; position:relative; overflow:hidden; color:#fff; display:flex; align-items:center;}
+.mbs .wrap{position:relative; z-index:1; width:100%; display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center; padding:36px max(76px, env(safe-area-inset-left, 0px)) 80px;}
+.mbs .wrap > *{min-width:0;}
+.mbs .chip2{display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:4px 12px; font-size:14px; font-weight:700; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28);}
+.mbs .chip2 .msi{font-size:16px;}
+.mbs h2{margin-top:16px; font-size:34px; line-height:1.3; font-weight:700; letter-spacing:-0.02em;}
+.mbs h2, .mbs .lead{word-break:keep-all; overflow-wrap:anywhere;}
+.mbs h2 mark{background:linear-gradient(transparent 62%, rgba(255,200,61,.9) 62%); color:inherit;}
+.mbs .lead{margin-top:12px; font-size:17px; opacity:.88; max-width:28em;}
+.mbs .cta2{display:inline-flex; align-items:center; gap:6px; margin-top:24px; background:#fff; color:var(--night); border-radius:14px; padding:13px 22px; font-size:14px; font-weight:700; min-height:44px;}
+.mbs .cta2:hover{background:var(--primary-tint);}
+.mbs .art{width:100%; max-width:440px; justify-self:center;}
+.mbs .art svg{display:block; width:100%; height:auto; filter:drop-shadow(0 14px 24px rgba(0,0,0,.28));}
+
+.s-season{background:radial-gradient(120% 90% at 85% 10%, #2D6BE6 0%, transparent 55%), linear-gradient(160deg, var(--night) 0%, #123B9A 60%, var(--primary) 100%);}
+.s-change{background:radial-gradient(90% 80% at 80% 0%, #E5484F 0%, transparent 60%), linear-gradient(135deg, #8E1A21, #C62F37);}
+.s-pre{background:radial-gradient(90% 80% at 80% 0%, #2E9466 0%, transparent 60%), linear-gradient(135deg, #0A3F2E, #17694A);}
+.s-inet{background:radial-gradient(90% 80% at 80% 0%, #4A7BEA 0%, transparent 60%), linear-gradient(135deg, #123B9A, var(--primary));}
+.s-news{background:radial-gradient(70% 70% at 85% 10%, #2A3F6E 0%, transparent 60%), linear-gradient(135deg, #0B1530, #1B2B52);}
+.s-season .chip2{background:var(--warm); border-color:var(--warm);}
+.s-season h2 mark{background:linear-gradient(transparent 62%, rgba(229,56,59,.6) 62%);}
+
+/* 눈 */
+.mbs::before, .mbs::after{content:""; position:absolute; inset:-200px 0 0; pointer-events:none;
+  background-image:radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(3px 3px at 90px 120px, rgba(255,255,255,.8) 50%, transparent 51%), radial-gradient(2px 2px at 160px 60px, rgba(255,255,255,.7) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 60px 170px, #fff 50%, transparent 51%);
+  background-size:200px 200px; animation:mb-snow 14s linear infinite; opacity:.55;}
+.mbs::after{background-size:320px 320px; animation-duration:22s; opacity:.35;}
+.mbs:not(.s-season)::before{opacity:.4;}
+.mbs:not(.s-season)::after{opacity:.25;}
+@keyframes mb-snow{to{transform:translateY(200px);}}
+
+/* 꼬마전구 줄 · 리본 */
+.mbs .ribbon{position:absolute; top:0; right:28px; width:34px; height:48px; z-index:2;}
+.mbs .lights{position:absolute; left:0; right:0; top:0; height:30px; z-index:1; display:flex; justify-content:space-around; pointer-events:none;}
+.mbs .lights::before{content:""; position:absolute; left:-2%; right:-2%; top:-16px; height:26px; border-bottom:2px solid rgba(255,255,255,.35); border-radius:0 0 50% 50%/0 0 100% 100%;}
+.mbs .lights i{position:relative; width:9px; height:13px; border-radius:50% 50% 50% 50%/40% 40% 60% 60%; margin-top:9px; background:#FFC83D; box-shadow:0 0 10px 2px currentColor; color:#FFC83D; animation:mb-twinkle 1.8s ease-in-out infinite;}
+.mbs .lights i:nth-child(odd){margin-top:4px;}
+.mbs .lights i:nth-child(4n+1){background:#FF5A5F; color:#FF5A5F;}
+.mbs .lights i:nth-child(4n+2){animation-delay:.45s;}
+.mbs .lights i:nth-child(4n+3){background:#4CD08A; color:#4CD08A; animation-delay:.9s;}
+.mbs .lights i:nth-child(4n){background:#BFE0FF; color:#BFE0FF; animation-delay:1.35s;}
+@keyframes mb-twinkle{50%{opacity:.35; box-shadow:none;}}
+
+/* 좌우 끝 화살표 */
+.mb-edge{position:absolute; top:50%; z-index:4; width:48px; height:48px; margin-top:-24px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.14); color:#fff; cursor:pointer; display:grid; place-items:center; backdrop-filter:blur(4px); font-family:inherit;}
+.mb-edge .msi{font-size:28px;}
+.mb-edge:hover{background:rgba(255,255,255,.3);}
+.mb-edge.prev{left:max(12px, env(safe-area-inset-left, 0px));}
+.mb-edge.next{right:max(12px, env(safe-area-inset-right, 0px));}
+
+@media (max-width:1000px){
+  .mbs .wrap{grid-template-columns:minmax(0,1fr);}
+  .mbs .art{max-width:300px;}
+}
+@media (max-width:760px){
+  .mbs .wrap{padding:32px 44px 76px; row-gap:8px;}
+  .mbs .art{max-width:170px; justify-self:end; margin-top:-8px;}
+  .mb-edge{width:36px; height:36px; margin-top:-18px;}
+  .mb-edge .msi{font-size:22px;}
+  .mb-edge.prev{left:4px;} .mb-edge.next{right:4px;}
+  .mbs .ribbon{right:12px;}
+  .mbs .lights i:nth-child(n+13){display:none;}
+}
+
+/* 바로가기 카드 (배너 아래쪽에 겹쳐 올림) */
+.quick{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px;}
+.quick.lift{position:relative; z-index:5; margin-top:-44px; padding-bottom:4px;}
+.qcard{display:flex; align-items:center; gap:14px; background:#fff; border-radius:18px; padding:14px 18px; box-shadow:0 14px 34px rgba(15,30,58,.16); color:var(--ink); transition:transform .15s; font-size:14px;}
+.qcard:hover{transform:translateY(-2px);}
+.qcard .ico{width:40px; height:40px; border-radius:12px; background:var(--primary-tint); color:var(--primary); display:grid; place-items:center; flex-shrink:0;}
+.qcard .t{font-size:17px; font-weight:700;}
+.qcard .s{color:var(--gray-500); white-space:nowrap;}
+.qcard .arr{margin-left:auto; color:var(--gray-500);}
+@media (max-width:760px){
+  .quick.lift{grid-template-columns:1fr 1fr; gap:10px;}
+  .qcard{padding:12px; gap:10px;}
+  .qcard .arr{display:none;}
+  .qcard .ico{width:34px; height:34px;}
+  .qcard .t{font-size:14px;}
+}
+
+/* 연말 점검 띠 */
+.yearend{padding-top:8px; padding-bottom:48px;}
+.ye{display:grid; grid-template-columns:1.1fr 2fr; gap:28px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:26px; padding:28px; box-shadow:0 10px 30px rgba(15,30,58,.06);}
+.dday{display:flex; flex-direction:column; gap:6px;}
+.dday h3{font-size:17px; font-weight:700;}
+.dday .n{font-size:34px; font-weight:700; letter-spacing:-1px; color:var(--warm);}
+.dday p{font-size:14px; color:var(--gray-700);}
+.dday a{font-size:14px; color:var(--primary); font-weight:700; margin-top:6px;}
+.ye-list{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px;}
+.ye-item{display:flex; flex-direction:column; gap:6px; background:var(--primary-soft); border-radius:18px; padding:18px; border:1px solid transparent; color:var(--ink); font-size:14px;}
+.ye-item:hover{border-color:var(--primary);}
+.ye-item .ck{width:28px; height:28px; border-radius:8px; background:#fff; color:var(--primary); display:grid; place-items:center; border:1px solid var(--gray-200);}
+.ye-item b{font-size:17px;}
+.ye-item p{color:var(--gray-700);}
+.ye-item .go{color:var(--primary); font-weight:700; margin-top:auto;}
+@media (max-width:1000px){ .ye{grid-template-columns:1fr;} }
+@media (max-width:760px){ .ye-list{grid-template-columns:1fr;} .ye{padding:20px;} }
+
+/* 제휴사 · 기준일 띠 */
+main > section.partners{border-block:1px solid var(--line); padding:16px 0; margin-top:48px;}
+.partners .wrap{display:flex; align-items:center; gap:18px; flex-wrap:wrap;}
+.partners .stat{font-size:14px; color:var(--gray-700);}
+.partners .stat b{color:var(--primary);}
+.partners .muted{color:var(--gray-500);}
+.partners .logos{display:flex; gap:10px; flex-wrap:wrap; flex:1; align-items:center;}
+.partners .logo-box{height:28px; width:auto; max-width:96px; object-fit:contain;}
+.partners .logo-chip{display:inline-flex; align-items:center; height:28px; padding:0 10px; border-radius:8px; font-size:14px; font-weight:700;}
+@media (max-width:760px){ .partners .logos{flex-basis:100%;} }
+
+@media (prefers-reduced-motion: reduce){
+  .mbs::before, .mbs::after, .mbs .lights i{animation:none;}
+  .mb-track{scroll-behavior:auto;}
+  .qcard{transition:none;}
+}
+
+/* 요금제 찾기: 알뜰폰 · 선불폰 · 인터넷 · 중고폰 그림 탭 (탭 안은 기존 섹션을 그대로 쓴다) */
+main > section.find{padding-top:64px;}
+.find-head h2{font-size:34px; font-weight:700; letter-spacing:-0.02em;}
+.find-head .sub{margin-top:6px; font-size:14px; color:var(--gray-500);}
+.find-tabs{display:flex; gap:12px; margin-top:24px; overflow-x:auto; scrollbar-width:none; padding:2px 2px 6px;}
+.find-tabs::-webkit-scrollbar{display:none;}
+.find-tabs button{display:inline-flex; align-items:center; gap:10px; border:1px solid var(--line); background:#fff; border-radius:16px; padding:8px 18px 8px 8px; font:inherit; font-size:17px; font-weight:700; color:var(--gray-700); cursor:pointer; white-space:nowrap; box-shadow:0 6px 16px rgba(15,30,58,.06);}
+.find-tabs .tico{width:40px; height:40px; border-radius:12px; background:var(--primary-tint); color:var(--primary); display:grid; place-items:center; flex:none;}
+.find-tabs button:hover{border-color:var(--primary);}
+.find-tabs button[aria-selected="true"]{background:var(--primary); border-color:var(--primary); color:#fff;}
+.find-tabs button[aria-selected="true"] .tico{background:rgba(255,255,255,.18); color:#fff;}
+.find-tabs button:focus-visible{outline:3px solid var(--sky); outline-offset:2px;}
+/* 탭 안 섹션: 탭과 붙여 놓는다 */
+.find-panel > section{margin-top:24px; padding-top:40px;}
+.find-panel > section.pf-band{margin-top:24px;}
+.find-anchor{display:block; position:relative; top:-140px;}
+@media (max-width:760px){
+  .find-head h2{font-size:24px;}
+  .find-tabs{gap:8px;}
+  .find-tabs button{font-size:14px; padding:6px 12px 6px 6px; gap:8px;}
+  .find-tabs .tico{width:32px; height:32px;}
+  .find-panel > section{padding-top:28px;}
+}
+
+/* 중고폰 오픈 준비 */
+.used-box{background:var(--primary-soft); border-radius:26px; padding:32px;}
+.used-head{font-size:14px; font-weight:700; color:var(--gray-700);}
+.soon{display:inline-block; background:var(--primary-tint); color:var(--primary-dark); font-weight:700; border-radius:999px; padding:1px 9px; margin-left:6px;}
+.used-box h3{margin-top:10px; font-size:24px; font-weight:700;}
+.used-lead{margin-top:6px; font-size:17px; color:var(--gray-700);}
+.used-feat{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:20px;}
+.used-feat div{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; font-size:14px;}
+.used-feat b{display:block; margin-bottom:4px; font-size:17px;}
+.used-feat p{color:var(--gray-700);}
+@media (max-width:900px){ .used-feat{grid-template-columns:1fr 1fr;} }
+@media (max-width:560px){ .used-feat{grid-template-columns:1fr;} .used-box{padding:22px;} .used-box h3{font-size:17px;} }
+/* 좁은 휴대폰: 탭 4개를 한 줄에 (그림 위, 이름 아래) */
+@media (max-width:560px){
+  .find-tabs{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); overflow:visible;}
+  .find-tabs button{flex-direction:column; justify-content:center; gap:4px; padding:8px 4px; border-radius:14px;}
+}
+/* 한글 줄바꿈은 단어 단위로 */
+.yearend, .find-head, .used-box, .qcard, .partners .stat{word-break:keep-all; overflow-wrap:anywhere;}
