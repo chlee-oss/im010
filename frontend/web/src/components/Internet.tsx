@@ -5,6 +5,7 @@ import { won } from '../lib/format'
 import { outboundPath } from '../lib/outbound'
 import { track } from '../lib/track'
 import { useApi } from '../lib/useApi'
+import { OutboundReturn } from './OutboundReturn'
 import StateMessage from './StateMessage'
 import Icon from './Icon'
 
@@ -61,6 +62,8 @@ export function InternetProducts() {
             <div className="sub">SKT · KT · LG U+ · SKB(알뜰) 인터넷 상품을 통신사별로 비교해보세요</div>
           </div>
         </div>
+        {/* 상담 신청(새 탭) 뒤 이 탭으로 돌아오면 안내 */}
+        <OutboundReturn what="신청" />
         <div className="partner-tabs" role="tablist" aria-label="인터넷 상품 유형">
           {TABS.map((t) => (
             <button

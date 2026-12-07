@@ -102,6 +102,12 @@ export default function OutboundPage() {
             처음에는 "인터넷 + TV"가 선택되어 열려요.
           </p>
         )}
+        {/* 개통하기 · 상담 신청은 새 탭으로 열린다 — 원래 im010 탭은 그대로 */}
+        <p className="outbound-keep">
+          <b>im010 화면은 이전 탭에 그대로 있어요.</b>
+          <br />
+          {kind === 'plan' ? '가입' : '신청'}을 마치면 이 탭을 닫고 돌아와 다른 {kind === 'plan' ? '요금제' : '상품'}도 비교해 보세요.
+        </p>
         <a className="outbound-now" href={to}>
           바로 이동하기 <Icon name="arrow_forward" />
         </a>
