@@ -40,7 +40,7 @@ const SERVICE_PAGES: Record<ServiceKey, { path: string; title: string; h1: strin
     path: '/prepaid',
     title: 'im010 - 선불폰 · 선불요금제를 알려 드릴게요',
     h1: '선불요금제를 알려 드릴게요',
-    lead: '약정 없이 쓰는 선불폰(선불 알뜰폰) 요금제를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요. thepay · 010pay는 im010의 제휴 선불충전 서비스예요.',
+    lead: '약정 없이 쓰는 선불폰(선불 알뜰폰) 요금제를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요. 선불충전은 im010 계열사가 운영하는 제휴 서비스 thepay · 010pay에서 할 수 있어요.',
   },
   internet: {
     path: '/internet',
