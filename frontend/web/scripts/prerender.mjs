@@ -440,7 +440,7 @@ const pageMeta = (key, auto, vars = {}) => {
   )
   servicePage(
     'prepaid',
-    '약정 없이 쓰는 선불폰(선불 알뜰폰) 요금제를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요. thepay · 010pay 등으로 선불충전하기 전에 요금제부터 비교해 보세요.',
+    '약정 없이 쓰는 선불폰(선불 알뜰폰) 요금제를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요. thepay · 010pay는 im010의 제휴 선불충전 서비스예요.',
     data.prepaid.length ? `<h2 id="prepaid">선불폰 요금제 (${n(data.prepaid)}개)</h2><ul>${data.prepaid.map(planItem).join('')}</ul>` : '<p>게시 중인 선불폰 요금제가 없어요.</p>',
     data.prepaid.length
       ? `${prepaidPartners}개 제휴사 선불폰(선불 알뜰폰) 요금제 ${n(data.prepaid)}개를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요.`
