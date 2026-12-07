@@ -209,7 +209,7 @@ function page({ path, title, description, body, noindex = false, type = 'website
 const SERVICES = {
   weekly: { path: '/weekly', title: 'im010 - 금주의 요금, 이렇게 추천해요', h1: 'im010 금주의 요금, 이렇게 추천해요', label: '금주의 요금, 이렇게 추천해요' },
   postpaid: { path: '/postpaid', title: 'im010 - 조건으로 찾고, 제휴사별로 비교해요', h1: '조건으로 찾고, 제휴사별로 비교해요', label: '조건으로 찾고, 제휴사별로 비교해요' },
-  prepaid: { path: '/prepaid', title: 'im010 - 선불요금제를 알려 드릴게요', h1: '선불요금제를 알려 드릴게요', label: '선불요금제를 알려 드릴게요' },
+  prepaid: { path: '/prepaid', title: 'im010 - 선불폰 · 선불요금제를 알려 드릴게요', h1: '선불요금제를 알려 드릴게요', label: '선불요금제를 알려 드릴게요' },
   internet: { path: '/internet', title: 'im010 - 인터넷도 im010에서 한 번에', h1: '인터넷도 im010에서 한 번에', label: '인터넷도 im010에서 한 번에' },
   new: { path: '/new', title: 'im010 - 막 등장했어요', h1: '막 등장했어요', label: '막 등장했어요' },
   ai: { path: '/ai', title: 'im010 - 나는 알뜰한 통신경험을 원해!', h1: '나는 알뜰한 통신경험을 원해!', label: '알뜰AI' },
@@ -440,11 +440,11 @@ const pageMeta = (key, auto, vars = {}) => {
   )
   servicePage(
     'prepaid',
-    '약정 없이 쓰는 선불 알뜰폰 요금제를 충전 금액 · 사용 기간 · 데이터별로 비교해 보세요.',
-    data.prepaid.length ? `<h2 id="prepaid">선불요금제 (${n(data.prepaid)}개)</h2><ul>${data.prepaid.map(planItem).join('')}</ul>` : '<p>게시 중인 선불 요금제가 없어요.</p>',
+    '약정 없이 쓰는 선불폰(선불 알뜰폰) 요금제를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요. 선불충전은 im010과 함께 하는 thepay · 010pay에서 할 수 있어요.',
+    data.prepaid.length ? `<h2 id="prepaid">선불폰 요금제 (${n(data.prepaid)}개)</h2><ul>${data.prepaid.map(planItem).join('')}</ul>` : '<p>게시 중인 선불폰 요금제가 없어요.</p>',
     data.prepaid.length
-      ? `${prepaidPartners}개 제휴사 선불 알뜰폰 요금제 ${n(data.prepaid)}개를 충전 금액 · 사용 기간 · 데이터별로 비교해 보세요.`
-      : '제휴사 선불 알뜰폰 요금제를 충전 금액 · 사용 기간 · 데이터별로 비교해 보세요.',
+      ? `${prepaidPartners}개 제휴사 선불폰(선불 알뜰폰) 요금제 ${n(data.prepaid)}개를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요.`
+      : '제휴사 선불폰(선불 알뜰폰) 요금제를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요.',
     { count: n(data.prepaid), partners: prepaidPartners },
   )
   const single = data.internet.filter((i) => i.productType === 'SINGLE')
