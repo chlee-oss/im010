@@ -31,7 +31,14 @@
 .price-box-price span { font-size:34px; color: var(--gray-500); font-weight: 500; }
 .price-box .btn-primary { width: 100%; padding: 14px 0; font-size:14px; }
 .btn-primary.disabled { background: var(--gray-200); color: var(--gray-500); box-shadow: none; cursor: not-allowed; }
-.price-box-note { font-size:14px; color: var(--gray-500); text-align: center; }
+.price-box-note { font-size:14px; color: var(--gray-500); text-align: center; line-height: 1.5; word-break: keep-all; }
+.price-box-note b { color: var(--gray-700); }
+/* 새 탭 이동 뒤 돌아왔을 때 안내 (components/OutboundReturn) */
+.outbound-return { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--primary-tint); color: var(--ink); }
+.outbound-return b { color: var(--primary-dark); }
+.outbound-return-links { display: inline-flex; gap: 12px; }
+.outbound-return-links a { font-weight: 700; color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+.outbound-return-x { margin-left: auto; background: none; border: 0; padding: 0; color: var(--gray-500); cursor: pointer; }
 
 /* 모바일 하단 고정 버튼 (components/StickyCta) — PC 에서는 숨김 */
 .sticky-cta { display: none; }
@@ -69,6 +76,8 @@
 .outbound-msg { font-size:17px; color: var(--gray-500); line-height: 1.7; }
 .outbound-guide { margin: 18px auto 0; max-width: 520px; background: var(--primary-tint); color: var(--ink); border-radius: 12px; padding: 14px 16px; font-size:14px; line-height: 1.6; word-break: keep-all; }
 .outbound-guide b { color: var(--primary-dark); }
+.outbound-keep { margin: 18px auto 0; max-width: 520px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; font-size:14px; line-height: 1.6; color: var(--gray-700); word-break: keep-all; }
+.outbound-keep b { color: var(--ink); }
 .outbound-now { display: inline-block; margin-top: 14px; font-size:14px; font-weight: 700; color: var(--primary-dark); }
 .outbound-note { margin-top: 36px; font-size:14px; color: #C2C6CE; word-break: keep-all; }
 @media (max-width: 600px) {

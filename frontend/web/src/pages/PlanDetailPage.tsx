@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
 import { PlanTile } from '../components/PlanCard'
+import { OutboundReturn } from '../components/OutboundReturn'
 import StateMessage from '../components/StateMessage'
 import { StickyCta } from '../components/StickyCta'
 import { dotDate, planPrice, planPriceUnit, won } from '../lib/format'
@@ -47,13 +48,15 @@ export default function PlanDetailPage() {
     <section className={`detail${ended ? '' : ' has-sticky-cta'}`} data-track="DETAIL">
       <div className="wrap">
         <nav className="breadcrumb" aria-label="현재 위치">
-          <Link to="/">홈</Link> <Icon name="chevron_right" /> <a href="/#partners">요금제</a> <Icon name="chevron_right" /> {plan.partnerName} <Icon name="chevron_right" /> {plan.name}
+          <Link to="/">홈</Link> <Icon name="chevron_right" /> <Link to={prepaid ? '/prepaid' : '/postpaid'}>요금제</Link> <Icon name="chevron_right" /> {plan.partnerName} <Icon name="chevron_right" /> {plan.name}
         </nav>
 
         {ended && <div className="notice ended">판매가 종료된 요금제예요. 아래 비슷한 요금제를 확인해 보세요.</div>}
         {search.get('forward') === 'unavailable' && (
           <div className="notice">개통 페이지를 준비 중이에요. 잠시 후 다시 시도해 주세요.</div>
         )}
+        {/* 개통하기(새 탭) 뒤 이 탭으로 돌아오면 안내 */}
+        {!ended && <OutboundReturn similarId={!prepaid && data.similar.length > 0 ? 'similar' : undefined} />}
 
         <div className="detail-grid">
           <div className="detail-main">
@@ -105,13 +108,17 @@ export default function PlanDetailPage() {
                 개통하기 <Icon name="arrow_outward" />
               </a>
             )}
-            <p className="price-box-note">{plan.partnerName} 사이트로 이동해요</p>
+            <p className="price-box-note">
+              {plan.partnerName} 개통 페이지가 <b>새 탭</b>에서 열려요
+              <br />
+              im010 화면은 이 탭에 그대로 있어요
+            </p>
           </aside>
         </div>
 
         {!prepaid && data.similar.length > 0 && (
           <>
-            <h2 className="detail-h">비슷한 요금제</h2>
+            <h2 className="detail-h" id="similar">비슷한 요금제</h2>
             <div className="similar-grid" data-track="SIMILAR">
               {data.similar.map((p) => (
                 <PlanTile key={p.id} plan={p} />
@@ -125,7 +132,7 @@ export default function PlanDetailPage() {
         <StickyCta
           watch="#price-box .btn-primary"
           price={<>{prepaid ? '' : '월 '}{won(planPrice(plan))}{planPriceUnit(plan).replace(' / 월', '')}</>}
-          note={`${plan.partnerName} 사이트로 이동해요`}
+          note={`${plan.partnerName} 개통 · 새 탭에서 열려요`}
           href={outboundPath('plan', plan.id, data.activatePath)}
           label={<>개통하기 <Icon name="arrow_outward" /></>}
         />
