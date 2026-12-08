@@ -1,6 +1,6 @@
 # im010 보안 점검 (운영 서버)
 
-10분마다 서버 상태를 **기준선(정상 상태)** 과 비교하고, 다르면 카카오워크 봇 채팅방으로 바로 알린다. 시간 제한 없이 감지 즉시 보낸다.
+10분마다 서버 상태를 **기준선(정상 상태)** 과 비교하고, 다르면 **백오피스 카카오워크 알림 채널**(관리자관리 › 알림 채널)의 채팅방으로 바로 알린다. 시간 제한 없이 감지 즉시 보낸다.
 
 ## 설치
 
@@ -8,13 +8,14 @@
 sudo bash setup-seccheck.sh
 ```
 
-카카오워크 봇 App Key(화면에 표시 안 됨)와 알림 받을 사람 이메일을 묻고, 봇이 "im010 보안 점검" 채팅방을 만든다.
-지금 상태를 기준선으로 저장한 뒤 시험 메시지를 보내고 타이머를 켠다. 여러 번 실행해도 설정 · 기준선은 그대로 둔다.
+백오피스에 등록된 카카오워크 채널 중 채팅방이 만들어진 것을 고른다(하나면 자동). 지금 상태를 기준선으로 저장한 뒤 시험 메시지를 보내고 타이머를 켠다. 여러 번 실행해도 설정 · 기준선은 그대로 둔다.
+
+봇 App Key · 채팅방 ID 는 보낼 때마다 DB(`notify_channel`)에서 읽으므로 백오피스에서 채널을 바꾸면 그대로 따라간다. 읽은 값은 설정 파일에 보관해, DB 나 앱이 멈춰도 마지막 값으로 보낸다(앱 · DB 를 거치지 않고 스크립트가 카카오워크 API 로 직접 발송). 백오피스에서 채널을 "사용 안 함"으로 꺼도 보안 알림은 멈추지 않는다.
 
 | 위치 | 내용 |
 |---|---|
 | `/opt/im010-sec/im010-seccheck.sh` | 점검 스크립트 (root 700) |
-| `/etc/im010-sec/seccheck.env` | App Key · 채팅방 ID · SSH 허용 IP 등 (root 600, [예시](seccheck.env.example)) |
+| `/etc/im010-sec/seccheck.env` | 알림 채널 ID · (자동) 마지막 봇 키 · 방 ID · SSH 허용 IP 등 (root 600, [예시](seccheck.env.example)) |
 | `/var/lib/im010-sec/` | 기준선 · 마지막 결과 · 발송 기록 · SSH journal 커서 (root 700) |
 | `im010-seccheck.timer` | 10분마다 `check` |
 | `im010-seccheck-daily.timer` | 매일 09:00 `daily` — 일일 항목 + "정상 동작 중" 알림 (점검이 멈췄는데 조용한 것을 정상으로 착각하지 않게) |
@@ -50,10 +51,11 @@ sudo /opt/im010-sec/im010-seccheck.sh status                 # 지금 기준선�
 sudo /opt/im010-sec/im010-seccheck.sh baseline "사유"          # 확인한 정상 변경을 기준선으로 (전체)
 sudo /opt/im010-sec/im010-seccheck.sh baseline "사유" firewall # 한 항목만: ports exe outbound users accounts firewall config cron units setuid
 sudo /opt/im010-sec/im010-seccheck.sh test                   # 시험 발송
+sudo /opt/im010-sec/im010-seccheck.sh channels               # 백오피스 카카오워크 채널 목록
 sudo systemctl start im010-seccheck                          # 지금 한 번 점검
 journalctl -u im010-seccheck -n 50                           # 실행 기록 · 발송 실패
 ```
 
 - `deploy-app.sh` 는 배포가 끝나면 `units config exe` 기준선을 자동으로 다시 잡고 "기준선 갱신"을 알린다.
 - nginx · sshd · 방화벽 · 계정을 손으로 바꾼 뒤에는 알림을 받고 확인한 다음 `baseline "사유"` 로 다시 잡는다.
-- 알림은 앱(im010-batch)과 DB 를 거치지 않고 스크립트가 카카오워크 API 로 직접 보낸다 — 앱이 멈추거나 침해돼도 알림이 간다.
+- 알림 제목은 `[im010 보안 점검]` 으로 시작해 같은 방의 업무 알림과 구분된다.

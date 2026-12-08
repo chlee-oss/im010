@@ -6,13 +6,15 @@
 #   im010-seccheck.sh status                지금 기준선과 다른 점을 화면에만 출력 (발송 안 함)
 #   im010-seccheck.sh baseline [사유] [항목...]   지금 상태를 정상(기준선)으로 저장하고 알림. 항목을 주지 않으면 전부
 #   im010-seccheck.sh test                  카카오워크 시험 발송
-#   im010-seccheck.sh kakaowork-room <이메일,이메일...>   봇이 알림 채팅방을 만들고 설정 파일에 방 ID 를 적는다
+#   im010-seccheck.sh channels              백오피스 카카오워크 알림 채널 목록 (설정의 KAKAOWORK_CHANNEL_ID 고를 때)
 #
 # 기준선 항목: ports(수신 포트) · exe(오래 도는 실행 파일) · outbound(밖으로 나가는 연결 종류) · users · accounts(계정 · sudo · SSH 키 파일)
 #             firewall(iptables) · config(sshd · nginx · zabbix · rsyslog · SELinux 설정 등) · cron · units(systemd)
 # 기준선 없이 매번 보는 것: SELinux · 주요 서비스 · 수상한 실행 위치 · /etc/ld.so.preload · SSH 로그인 · 디스크
 #
-# 알림: 카카오워크 봇 채팅방. 등급 2 긴급 · 1 경고. 같은 내용은 REALERT_MIN(기본 60분)마다 한 번만 다시 보낸다. 이상이 사라지면 "해소" 알림 한 번.
+# 알림: 백오피스 [관리자관리 › 알림 채널]에 등록된 카카오워크 채널(봇 App Key · 채팅방)로 직접 보낸다.
+#       봇 키 · 방 ID 는 매번 DB(notify_channel)에서 읽고, 읽은 값을 설정 파일에 보관해 DB · 앱이 멈춰도 마지막 값으로 보낸다.
+#       등급 2 긴급 · 1 경고. 같은 내용은 REALERT_MIN(기본 60분)마다 한 번만 다시 보낸다. 이상이 사라지면 "해소" 알림 한 번.
 set -uo pipefail
 umask 077
 export LC_ALL=C
@@ -21,7 +23,8 @@ CONF=${IM010_SEC_CONF:-/etc/im010-sec/seccheck.env}
 STATE=${IM010_SEC_STATE:-/var/lib/im010-sec}          # root 전용: 기준선 · 현재값 · 발송 기록 · journal 커서
 # shellcheck disable=SC1090
 [[ -f $CONF ]] && . "$CONF"
-: "${KAKAOWORK_APP_KEY:=}"
+: "${KAKAOWORK_CHANNEL_ID:=}"          # 백오피스 알림 채널 ID (notify_channel.id, 종류 KAKAOWORK)
+: "${KAKAOWORK_APP_KEY:=}"             # ↓ 마지막으로 DB 에서 읽은 값 (자동으로 채움)
 : "${KAKAOWORK_CONVERSATION_ID:=}"
 : "${HOST_LABEL:=im010 운영 211.119.128.187}"
 : "${SSH_ALLOW:=61.111.2.99 61.111.2.100 58.120.97.201}"      # SSH 로그인 정상 출처 (그 밖은 긴급)
@@ -215,7 +218,33 @@ kw_call() {   # $1 = 경로, $2 = JSON 본문(없으면 GET) → 응답 JSON. Ap
     printf '%s' "$res"
 }
 
+db_q() { (cd /tmp && runuser -u postgres -- psql -X -q -tA -F $'\t' -d im010 -c "$1") 2>/dev/null; }
+
+# 백오피스 카카오워크 채널의 봇 키 · 방 ID 를 DB 에서 읽는다 (보낼 때 한 번). 실패하면 설정 파일의 마지막 값을 그대로 쓴다.
+# 채널을 백오피스에서 꺼도(사용 안 함) 보안 알림은 계속 보낸다 — 조용히 멈추지 않게
+CHANNEL_LOADED=
+load_channel() {
+    [[ -n $CHANNEL_LOADED ]] && return 0
+    CHANNEL_LOADED=1
+    [[ $KAKAOWORK_CHANNEL_ID =~ ^[0-9]+$ ]] || return 0
+    local row key conv
+    row=$(db_q "SELECT webhook_url, coalesce(conversation_id, '') FROM notify_channel WHERE id = $KAKAOWORK_CHANNEL_ID AND kind = 'KAKAOWORK'")
+    IFS=$'\t' read -r key conv <<< "$row"
+    if [[ -z $key || -z $conv ]]; then
+        echo "백오피스 채널 $KAKAOWORK_CHANNEL_ID 를 읽지 못해 마지막으로 보관한 값으로 보냅니다" >&2
+        return 0
+    fi
+    if [[ $key != "$KAKAOWORK_APP_KEY" || $conv != "$KAKAOWORK_CONVERSATION_ID" ]]; then
+        KAKAOWORK_APP_KEY=$key KAKAOWORK_CONVERSATION_ID=$conv
+        [[ -f $CONF ]] && awk -v k="$key" -v c="$conv" '
+            /^KAKAOWORK_APP_KEY=/ {print "KAKAOWORK_APP_KEY=" k; next}
+            /^KAKAOWORK_CONVERSATION_ID=/ {print "KAKAOWORK_CONVERSATION_ID=" c; next} {print}' "$CONF" > "$CONF.tmp" &&
+            chmod 600 "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
+    fi
+}
+
 kw_send() {
+    load_channel
     [[ -n $KAKAOWORK_CONVERSATION_ID ]] || { echo "카카오워크 방 ID 없음 ($CONF)" >&2; return 1; }
     local text=${1:0:9900}
     kw_call messages.send "$(jq -n --arg c "$KAKAOWORK_CONVERSATION_ID" --arg t "$text" '{conversation_id:$c, text:$t, is_markdown:true}')" >/dev/null
@@ -310,27 +339,11 @@ cmd_daily() {
     kw_send "**🟢 [im010 보안 점검] 정상 동작 중** · $HOST_LABEL"$'\n'"$(ts) · 10분 점검 실행 중 · 현재 등급 $(head -1 "$STATE/status" 2>/dev/null || echo ?) (0 정상 · 1 경고 · 2 긴급)"$'\n'"- 지난 24시간 알림 ${alerts}건"$'\n'"- 보안 업데이트 대기 ${upd}건"$'\n'"- SSH 로그인(24시간): ${sshsum:-없음}"
 }
 
-cmd_room() {   # 이메일 목록 → 봇 그룹 채팅방
-    local emails=${1:?이메일을 쉼표로 구분해 주세요} ids=() e res id
-    IFS=',' read -ra list <<< "$emails"
-    for e in "${list[@]}"; do
-        res=$(kw_call "users.find_by_email?email=$(jq -rn --arg e "$e" '$e|@uri')") || { echo "$e 사용자를 찾지 못했습니다" >&2; return 1; }
-        ids+=("$(jq -r '.user.id' <<< "$res")")
-    done
-    if (( ${#ids[@]} == 1 )); then
-        res=$(kw_call conversations.open "$(jq -n --arg u "${ids[0]}" '{user_id:$u}')") || return 1
-    else
-        res=$(kw_call conversations.open "$(jq -n --argjson u "$(printf '%s\n' "${ids[@]}" | jq -R . | jq -s .)" '{user_ids:$u, conversation_name:"im010 보안 점검"}')") || return 1
-    fi
-    id=$(jq -r '.conversation.id' <<< "$res")
-    [[ -n $id && $id != null ]] || { echo "채팅방 ID 를 받지 못했습니다" >&2; return 1; }
-    if grep -q '^KAKAOWORK_CONVERSATION_ID=' "$CONF" 2>/dev/null; then
-        sed -i "s/^KAKAOWORK_CONVERSATION_ID=.*/KAKAOWORK_CONVERSATION_ID=$id/" "$CONF"
-    else
-        echo "KAKAOWORK_CONVERSATION_ID=$id" >> "$CONF"
-    fi
-    KAKAOWORK_CONVERSATION_ID=$id
-    echo "알림 채팅방: $id (설정 파일에 저장)"
+cmd_channels() {   # 백오피스 카카오워크 채널 목록 (봇 키는 보여 주지 않는다)
+    db_q "SELECT id, name, CASE WHEN enabled THEN '사용' ELSE '사용 안 함' END,
+                 CASE WHEN coalesce(conversation_id, '') = '' THEN '채팅방 없음' ELSE '채팅방 있음' END
+          FROM notify_channel WHERE kind = 'KAKAOWORK' ORDER BY id" |
+        awk -F'\t' 'BEGIN{print "ID\t이름\t상태\t채팅방"} {print}'
 }
 
 main() {
@@ -343,7 +356,7 @@ main() {
         status)   cmd_status ;;
         baseline) cmd_baseline "$@" ;;
         test)     kw_send "**🔔 [im010 보안 점검] 시험 발송** · $HOST_LABEL"$'\n'"$(ts) · 이 방으로 보안 점검 알림이 옵니다." && echo "발송 완료" ;;
-        kakaowork-room) cmd_room "$@" ;;
+        channels) cmd_channels ;;
         *) sed -n '2,10p' "$0"; exit 2 ;;
     esac
 }

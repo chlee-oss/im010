@@ -2,7 +2,7 @@
 # im010 보안 점검 설치 (Rocky Linux 9) — 여러 번 실행해도 된다
 #   사용: sudo bash setup-seccheck.sh
 # 1) /opt/im010-sec/im010-seccheck.sh (root 700)
-# 2) /etc/im010-sec/seccheck.env (root 600) — 없을 때만: 카카오워크 봇 App Key 를 묻고(화면에 안 보임), 알림 받을 사람 이메일로 봇 채팅방을 만든다
+# 2) /etc/im010-sec/seccheck.env (root 600) — 없을 때만: 백오피스 카카오워크 알림 채널을 고른다 (채널이 하나면 자동)
 # 3) systemd 타이머: 10분 점검 · 매일 09:00 일일 점검과 "정상 동작 중" 알림
 # 4) 지금 상태를 기준선으로 저장 → 시험 발송 → 타이머 시작
 set -euo pipefail
@@ -24,16 +24,22 @@ install -o root -g root -m 700 "$SRC/im010-seccheck.sh" "$BIN"
 echo "== 2. 설정 $CONF"
 install -d -o root -g root -m 700 /etc/im010-sec
 if [[ ! -f $CONF ]]; then
-    read -r -s -p "카카오워크 봇 App Key (화면에 표시되지 않음): " key; echo
-    [[ -n $key ]] || { echo "App Key 가 비었습니다" >&2; exit 1; }
+    # 백오피스 [관리자관리 › 알림 채널]의 카카오워크 채널로 보낸다 — 채팅방이 만들어진 채널만 고를 수 있다
+    echo "   백오피스 카카오워크 알림 채널:"
+    "$BIN" channels | sed 's/^/     /'
+    mapfile -t ids < <(cd /tmp && runuser -u postgres -- psql -X -q -tA -d im010 -c \
+        "SELECT id FROM notify_channel WHERE kind = 'KAKAOWORK' AND coalesce(conversation_id, '') <> '' ORDER BY id")
+    case ${#ids[@]} in
+        0) echo "채팅방이 만들어진 카카오워크 채널이 없습니다 — 백오피스에서 채널 등록 · [채팅방 만들기] 후 다시 실행" >&2; exit 1 ;;
+        1) ch=${ids[0]}; echo "   → 채널 $ch 사용" ;;
+        *) read -r -p "보안 알림을 보낼 채널 ID: " ch
+           [[ " ${ids[*]} " == *" $ch "* ]] || { echo "목록에 없는 ID 입니다: $ch" >&2; exit 1; } ;;
+    esac
     umask 077
-    awk -v k="$key" '/^KAKAOWORK_APP_KEY=/{print "KAKAOWORK_APP_KEY=" k; next} {print}' "$SRC/seccheck.env.example" > "$CONF"
+    awk -v c="$ch" '/^KAKAOWORK_CHANNEL_ID=/{print "KAKAOWORK_CHANNEL_ID=" c; next} {print}' "$SRC/seccheck.env.example" > "$CONF"
     chmod 600 "$CONF"
-    unset key
-    read -r -p "알림 받을 사람 카카오워크 이메일 (쉼표로 구분): " emails
-    "$BIN" kakaowork-room "$emails"
 else
-    echo "   있음 — 그대로 둠 (방을 새로 만들려면: sudo $BIN kakaowork-room 이메일,이메일)"
+    echo "   있음 — 그대로 둠 (채널을 바꾸려면 $CONF 의 KAKAOWORK_CHANNEL_ID 수정, 목록: sudo $BIN channels)"
 fi
 
 echo "== 3. systemd 타이머"
