@@ -53,9 +53,12 @@ snap_ports() {
 }
 
 # 60초 넘게 돈 프로세스의 실행 파일 (인터프리터면 + 스크립트 경로). 점검 자신 · 잠깐 도는 명령은 빠진다
+# 터미널(pts · tty)에 붙은 프로세스 = 접속한 사람의 대화형 셸 · 명령은 뺀다 (누가 들어왔는지는 SSH 로그인 점검이 본다).
+# 터미널 없이 도는 셸(리버스 셸 등)은 그대로 잡힌다
 proc_keys() {
-    ps -eo pid=,etimes= | while read -r pid age; do
+    ps -eo pid=,etimes=,tty= | while read -r pid age tty; do
         (( age >= 60 )) || continue
+        [[ $tty == '?' ]] || continue
         exe=$(readlink "/proc/$pid/exe" 2>/dev/null) || continue
         case $exe in
             */python*|*/node|*/perl*|*/bash|*/sh|*/ruby*|*/php*)

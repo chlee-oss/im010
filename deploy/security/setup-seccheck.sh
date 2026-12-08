@@ -48,6 +48,8 @@ for u in im010-seccheck.service im010-seccheck.timer im010-seccheck-daily.servic
 done
 restorecon /etc/systemd/system/im010-seccheck* 2>/dev/null || true
 systemctl daemon-reload
+# 기준선보다 먼저 켜 둔다 — 이 타이머들도 "정상"에 들어가야 첫 점검에서 새로 생겼다고 잡지 않는다 (시작은 기준선 뒤)
+systemctl enable im010-seccheck.timer im010-seccheck-daily.timer
 
 echo "== 4. 기준선 · 시험 발송 · 시작"
 if [[ -d /var/lib/im010-sec/baseline ]]; then
@@ -56,7 +58,7 @@ else
     "$BIN" baseline "설치"
 fi
 "$BIN" test
-systemctl enable --now im010-seccheck.timer im010-seccheck-daily.timer
+systemctl start im010-seccheck.timer im010-seccheck-daily.timer
 systemctl list-timers 'im010-seccheck*' --no-pager
 echo
 echo "== 지금 기준선과 다른 점"
