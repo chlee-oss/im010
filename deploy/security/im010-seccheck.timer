@@ -1,0 +1,12 @@
+# /etc/systemd/system/im010-seccheck.timer — 10분마다 (부팅 3분 뒤 첫 실행)
+[Unit]
+Description=im010 보안 점검 10분 주기
+
+[Timer]
+OnBootSec=3min
+OnCalendar=*:0/10
+AccuracySec=30s
+Unit=im010-seccheck.service
+
+[Install]
+WantedBy=timers.target
