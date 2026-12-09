@@ -32,8 +32,8 @@ STATE=${IM010_SEC_STATE:-/var/lib/im010-sec}          # root 전용: 기준선 �
 : "${DISK_WARN_PCT:=90}"
 : "${REALERT_MIN:=60}"
 : "${SERVICES:=nginx postgresql-17 im010-api im010-admin im010-batch sshd auditd rsyslog zabbix-agent2 iptables}"
-# 오래 돌아도 정상인 주기 작업 (실행 파일 + 스크립트 경로를 이 정규식으로 거른다)
-: "${EXE_IGNORE:=(/usr/bin/dnf|dnf-automatic|/usr/bin/certbot|/opt/im010/prerender/|/usr/libexec/platform-python .*/dnf)}"
+# 오래 돌아도 정상인 것: 주기 작업 · SSH 접속마다 생기는 프로세스(OpenSSH 9.8+ sshd-session · sshd-auth — 접속은 SSH 로그인 점검이 본다)
+: "${EXE_IGNORE:=(/usr/bin/dnf|dnf-automatic|/usr/bin/certbot|/opt/im010/prerender/|/usr/libexec/platform-python .*/dnf|/usr/libexec/openssh/sshd-(session|auth))}"
 
 CATEGORIES="ports exe outbound users accounts firewall config cron units"
 KW_API=https://api.kakaowork.com/v1
@@ -150,6 +150,8 @@ compare() {   # $1 = 항목, $2 = 현재 파일, $3 = 기준선 파일
     # 줄 단위 비교 (방화벽은 순서도 의미가 있어 정렬하지 않으므로 comm 대신 grep -Fx). 지문 줄은 경로만 보여 준다
     added=$(grep -Fxv -f "$base" "$cur" | strip_hash | head -8)
     removed=$(grep -Fxv -f "$cur" "$base" | strip_hash | head -8)
+    # 실행 중 프로그램 · 외부 연결은 원래 생겼다 없어진다 — 사라진 것은 알리지 않는다 (멈춘 서비스는 서비스 점검이 긴급으로 잡는다)
+    [[ $c == exe || $c == outbound ]] && removed=
     [[ -n $added ]] && add "$(level_for "$c" +)" "$(label_for "$c") — 새로 생김/바뀜:"$'\n'"$(sed 's/^/  + /' <<< "$added")"
     [[ -n $removed ]] && add "$(level_for "$c" -)" "$(label_for "$c") — 사라짐/바뀌기 전:"$'\n'"$(sed 's/^/  - /' <<< "$removed")"
     if [[ -z $added && -z $removed ]] && ! cmp -s "$base" "$cur"; then
