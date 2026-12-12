@@ -22,6 +22,8 @@ import PlanDetail from './pages/PlanDetail'
 import Plans from './pages/Plans'
 import Receipts from './pages/Receipts'
 import Schedules from './pages/Schedules'
+import SnsContentDetail from './pages/sns/SnsContentDetail'
+import SnsContents from './pages/sns/SnsContents'
 import Admins from './pages/settings/Admins'
 import Audit from './pages/settings/Audit'
 import Faq from './pages/settings/Faq'
@@ -74,6 +76,8 @@ export default function App() {
           <Route path="/contents/posts/new" element={<AiPostEdit />} />
           <Route path="/contents/posts/:id" element={<AiPostEdit />} />
           <Route path="/contents/categories" element={<AiCategories />} />
+          <Route path="/contents/sns" element={<SnsContents />} />
+          <Route path="/contents/sns/:id" element={<SnsContentDetail />} />
           <Route path="/receipts/plans" element={<Receipts key="plans" kind="plans" />} />
           <Route path="/receipts/internet" element={<Receipts key="internet" kind="internet" />} />
           <Route path="/settings/programs" element={<Programs />} />
