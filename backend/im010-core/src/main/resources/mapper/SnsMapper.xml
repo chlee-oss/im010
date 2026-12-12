@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.co.im010.core.mapper.SnsMapper">
+
+    <sql id="columns">
+        s.id, s.kind, s.source_key, s.title, s.subtitle, s.basis_date, s.slides_json, s.excluded_json, s.more_count,
+        s.caption, array_to_string(s.hashtags, '|') AS hashtags, s.link_path, s.campaign, s.status, s.reject_reason,
+        array_to_string(s.card_urls, '|') AS card_urls, s.video_url,
+        array_to_string(s.posted_channels, '|') AS posted_channels,
+        s.created_by, s.updated_by, s.approved_by, s.approved_at, s.created_at, s.updated_at
+    </sql>
+
+    <sql id="filter">
+        <where>
+            <if test="kind != null">s.kind = #{kind}</if>
+            <if test="status != null">AND s.status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="insertDraft" resultType="java.lang.Long" flushCache="true" useCache="false">
+        INSERT INTO sns_content (kind, source_key, title, subtitle, basis_date, slides_json, excluded_json, more_count,
+                                 caption, hashtags, link_path, campaign, created_by, updated_by)
+        VALUES (#{kind}, #{sourceKey}, #{title}, #{subtitle}, #{basisDate}, #{slidesJson}, #{excludedJson}, #{moreCount},
+                #{caption}, string_to_array(#{hashtags}, '|'), #{linkPath}, #{campaign}, #{by}, #{by})
+        ON CONFLICT (source_key) WHERE status &lt;&gt; 'REJECTED' DO NOTHING
+        RETURNING id
+    </select>
+
+    <select id="findContents" resultType="kr.co.im010.core.row.SnsContentRow">
+        SELECT <include refid="columns"/> FROM sns_content s
+        <include refid="filter"/>
+        ORDER BY s.created_at DESC, s.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countContents" resultType="int">
+        SELECT count(*) FROM sns_content s <include refid="filter"/>
+    </select>
+
+    <select id="findContent" resultType="kr.co.im010.core.row.SnsContentRow">
+        SELECT <include refid="columns"/> FROM sns_content s WHERE s.id = #{id}
+    </select>
+
+    <select id="countByStatus" resultType="int">
+        SELECT count(*) FROM sns_content WHERE status = #{status}
+    </select>
+
+    <update id="updateText">
+        UPDATE sns_content
+        SET title = #{title}, subtitle = #{subtitle}, caption = #{caption}, hashtags = string_to_array(#{hashtags}, '|'),
+            updated_by = #{by}, updated_at = now()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="approve">
+        UPDATE sns_content
+        SET status = 'APPROVED', card_urls = string_to_array(#{cardUrls}, '|'), video_url = #{videoUrl},
+            reject_reason = NULL, approved_by = #{by}, approved_at = now(), updated_by = #{by}, updated_at = now()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="reject">
+        UPDATE sns_content
+        SET status = 'REJECTED', reject_reason = #{reason}, updated_by = #{by}, updated_at = now()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="updatePosted">
+        UPDATE sns_content
+        SET posted_channels = string_to_array(#{channels}, '|'), updated_by = #{by}, updated_at = now()
+        WHERE id = #{id} AND status = 'APPROVED'
+    </update>
+</mapper>
