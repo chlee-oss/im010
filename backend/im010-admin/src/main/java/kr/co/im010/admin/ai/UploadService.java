@@ -66,6 +66,49 @@ public class UploadService {
         }
     }
 
+    /**
+     * SNS 카드 이미지(png) · 쇼츠 영상(mp4) 저장: {dir}/sns/yyyy/MM/{uuid}.{ext} → /uploads/sns/... (CT-03 승인 때 백오피스 화면이 만들어 올린다).
+     * 같은 크기 제한 (영상은 화면이 비트레이트를 낮춰 5MB 아래로 만든다).
+     */
+    public String saveSnsAsset(MultipartFile file, String program, String auditTarget) {
+        if (file == null || file.isEmpty()) {
+            throw ApiException.badRequest("파일이 비어 있습니다");
+        }
+        if (file.getSize() > props.maxBytes()) {
+            throw ApiException.badRequest("파일은 " + props.maxBytes() / 1024 / 1024 + "MB 이하여야 합니다");
+        }
+        byte[] head = new byte[12];
+        try (InputStream in = file.getInputStream()) {
+            int n = in.readNBytes(head, 0, head.length);
+            String ext = imageType(head, n);
+            if (!"png".equals(ext)) {
+                ext = n >= 8 && head[4] == 'f' && head[5] == 't' && head[6] == 'y' && head[7] == 'p' ? "mp4" : null;
+            }
+            if (ext == null) {
+                throw ApiException.badRequest("png 이미지 · mp4 영상만 올릴 수 있습니다");
+            }
+            LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+            String rel = "sns/%d/%02d/%s.%s".formatted(today.getYear(), today.getMonthValue(), UUID.randomUUID(), ext);
+            Path target = Path.of(props.dir()).toAbsolutePath().normalize().resolve(rel);
+            Files.createDirectories(target.getParent());
+            file.transferTo(target);
+            audit.action(program, "SNS_ASSET_UPLOAD", auditTarget, "/uploads/" + rel + " · " + file.getSize() + " bytes");
+            return "/uploads/" + rel;
+        } catch (IOException e) {
+            throw ApiException.badRequest("파일을 저장하지 못했습니다");
+        }
+    }
+
+    /** 올린 파일이 실제로 있는지 (/uploads/... 주소 → 저장 폴더) */
+    public boolean exists(String url) {
+        if (url == null || !url.startsWith("/uploads/")) {
+            return false;
+        }
+        Path root = Path.of(props.dir()).toAbsolutePath().normalize();
+        Path p = root.resolve(url.substring("/uploads/".length())).normalize();
+        return p.startsWith(root) && Files.isRegularFile(p);
+    }
+
     /** 파일 시그니처로 형식 판단. 모르는 형식이면 null */
     static String imageType(byte[] h, int n) {
         if (n >= 3 && (h[0] & 0xff) == 0xFF && (h[1] & 0xff) == 0xD8 && (h[2] & 0xff) == 0xFF) {
