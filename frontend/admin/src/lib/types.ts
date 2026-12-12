@@ -688,3 +688,76 @@ export interface SeoSettings {
   updatedBy: string | null
   updatedAt: string | null
 }
+
+// ---------- 콘텐츠관리 > SNS 콘텐츠관리 (CT-03) ----------
+
+export type SnsKind = 'WEEKLY' | 'CHANGES' | 'PREPAID'
+export type SnsStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+export type SnsChannel = 'FACEBOOK' | 'INSTAGRAM' | 'YOUTUBE'
+
+export interface SnsContent {
+  id: number
+  kind: SnsKind
+  sourceKey: string
+  title: string
+  subtitle: string | null
+  /** 가격 기준일 (YYYY-MM-DD) */
+  basisDate: string
+  moreCount: number
+  caption: string
+  linkPath: string
+  campaign: string
+  status: SnsStatus
+  rejectReason: string | null
+  videoUrl: string | null
+  createdBy: string
+  updatedBy: string | null
+  approvedBy: string | null
+  approvedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** 요금제 카드 한 장 (서버가 데이터로 만든 문구) */
+export interface SnsSlide {
+  planId: number
+  partnerName: string
+  planName: string
+  spec: string
+  line: string
+  priceMain: string
+  priceNote: string | null
+  badge: string | null
+}
+
+export interface SnsPlanCheck {
+  planId: number
+  label: string
+  cardPrice: string
+  currentPrice: string | null
+  state: 'SAME' | 'CHANGED' | 'ENDED'
+}
+
+export interface SnsDetail {
+  content: SnsContent
+  slides: SnsSlide[]
+  excluded: { planId: number; label: string; reason: string }[]
+  hashtags: string[]
+  cardUrls: string[]
+  postedChannels: SnsChannel[]
+  checks: SnsPlanCheck[]
+  prepaidChargeText: string
+}
+
+export interface SnsPage {
+  total: number
+  page: number
+  pending: number
+  items: { content: SnsContent; slideCount: number; postedChannels: SnsChannel[] }[]
+}
+
+export interface SnsGenerateResult {
+  kind: SnsKind
+  id: number | null
+  message: string | null
+}

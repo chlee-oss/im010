@@ -398,3 +398,18 @@ fieldset.checks label { display: inline-flex; align-items: center; gap: 5px; fon
 
 /* 요금제관리 > 선택 상태 변경 */
 .status-options { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 12px; }
+
+/* ---------- SNS 콘텐츠관리 (CT-03) ---------- */
+.sns-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.sns-cards img { width: 100%; aspect-ratio: 4 / 5; border-radius: 10px; border: 1px solid var(--gray-200); display: block; }
+.sns-shorts { display: flex; gap: 16px; align-items: flex-start; }
+.sns-shorts canvas, .sns-shorts video { width: 240px; aspect-ratio: 9 / 16; border-radius: 12px; border: 1px solid var(--gray-200); background: #000; }
+.sns-shorts canvas.hidden { position: absolute; left: -10000px; width: 108px; }
+.sns-sub { font-size: 13px; font-weight: 700; margin: 16px 0 6px; }
+.sns-excluded { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.sns-caption { white-space: pre-wrap; font: inherit; font-size: 13px; line-height: 1.6; background: var(--gray-50, #f9fafb); border: 1px solid var(--gray-200); border-radius: 8px; padding: 12px; margin: 0; max-height: 360px; overflow: auto; }
+.sns-channels { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+.sns-channel { display: grid; grid-template-columns: 96px auto 1fr; gap: 10px; align-items: center; }
+.sns-channel label { justify-self: end; }
+.sns-busy { color: var(--gray-700); font-weight: 600; }
+.hint code { word-break: break-all; }
