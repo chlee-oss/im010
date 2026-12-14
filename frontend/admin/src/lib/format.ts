@@ -172,6 +172,8 @@ export const CHANNEL_KIND: Record<string, string> = { SLACK: 'Slack · Mattermos
 export const NOTIFY_STATUS: Record<string, string> = { PENDING: '발송 대기', SENT: '발송 완료', PARTIAL: '일부 실패', FAILED: '실패', NO_TARGET: '받을 곳 없음' }
 
 export const AI_STATE: Record<string, string> = { DRAFT: '작성 중', SCHEDULED: '게시 예약', PUBLISHED: '게시 중', HIDDEN: '비노출' }
-export const SNS_KIND: Record<string, string> = { WEEKLY: '이번 주 추천', CHANGES: '새 요금제 · 가격 인하', PREPAID: '선불폰' }
+export const SNS_KIND: Record<string, string> = { WEEKLY: '이번 주 추천', CHANGES: '새 요금제 · 가격 인하', PREPAID: '선불폰', SEASON: '시즌' }
+export const SNS_THEME: Record<string, string> = { XMAS_SANTA: '크리스마스 · 산타의 선물', XMAS_TREE: '크리스마스 · 요금제 트리' }
+export const SNS_SEASON_TAB: Record<string, string> = { VIDEO: '영상많이', LONG: '오래오래', PREPAID: '선불은어때' }
 export const SNS_STATUS: Record<string, string> = { PENDING: '승인 대기', APPROVED: '승인', REJECTED: '반려' }
 export const SNS_CHANNEL: Record<string, string> = { FACEBOOK: '페이스북', INSTAGRAM: '인스타그램', YOUTUBE: '유튜브 쇼츠' }

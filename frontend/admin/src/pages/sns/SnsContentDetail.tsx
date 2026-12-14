@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge, Loading, Modal, PageHead } from '../../components/ui'
 import { get, post, put, upload } from '../../lib/api'
-import { SNS_CHANNEL, SNS_KIND, SNS_STATUS, dateTime } from '../../lib/format'
+import { SNS_CHANNEL, SNS_KIND, SNS_STATUS, SNS_THEME, dateTime } from '../../lib/format'
 import { useMe } from '../../lib/me'
 import { useNotify } from '../../lib/notice'
 import {
@@ -12,7 +12,7 @@ import {
   mp4Type,
   recordShort,
   renderDeck,
-  shortSeconds,
+  shortDuration,
   toPng,
   youtubeTitle,
   zip,
@@ -74,6 +74,8 @@ export default function SnsContentDetail() {
       detail && form
         ? {
             kind: detail.content.kind,
+            theme: detail.content.theme,
+            prepaid: detail.content.kind === 'PREPAID' || detail.content.linkPath === '/prepaid',
             title: form.title,
             subtitle: form.subtitle || null,
             basisDate: detail.content.basisDate,
@@ -128,12 +130,12 @@ export default function SnsContentDetail() {
 
   const previewShort = () =>
     act('쇼츠 미리보기 녹화 중…', async () => {
-      const blob = await recordShort(await renderDeck(deck), recordCanvas.current!, (s, total) => setBusy(`쇼츠 녹화 중… ${Math.floor(s)} / ${Math.round(total)}초 (이 탭을 벗어나지 마세요)`))
+      const blob = await recordShort(deck, await renderDeck(deck), recordCanvas.current!, (s, total) => setBusy(`쇼츠 녹화 중… ${Math.floor(s)} / ${Math.round(total)}초 (이 탭을 벗어나지 마세요)`))
       setShortUrl(URL.createObjectURL(blob))
     })
 
   const approve = () => {
-    if (!window.confirm('카드 이미지와 쇼츠 영상을 만들어 올리고 승인합니다. 쇼츠 녹화에 약 20초 걸리며, 그동안 이 탭을 벗어나지 마세요.')) return
+    if (!window.confirm(`카드 이미지와 쇼츠 영상을 만들어 올리고 승인합니다. 쇼츠 녹화에 약 ${Math.round(shortDuration(deck))}초 걸리며, 그동안 이 탭을 벗어나지 마세요.`)) return
     void act(
       '승인 준비 중…',
       async () => {
@@ -144,7 +146,7 @@ export default function SnsContentDetail() {
           const png = await toPng(canvases[i])
           cardUrls.push((await upload<{ url: string }>(`/contents/sns/${id}/assets`, new File([png], `card-${i + 1}.png`, { type: 'image/png' }))).url)
         }
-        const video = await recordShort(canvases, recordCanvas.current!, (s, total) => setBusy(`쇼츠 녹화 중… ${Math.floor(s)} / ${Math.round(total)}초 (이 탭을 벗어나지 마세요)`))
+        const video = await recordShort(deck, canvases, recordCanvas.current!, (s, total) => setBusy(`쇼츠 녹화 중… ${Math.floor(s)} / ${Math.round(total)}초 (이 탭을 벗어나지 마세요)`))
         setBusy('쇼츠 올리는 중…')
         const videoUrl = (await upload<{ url: string }>(`/contents/sns/${id}/assets`, new File([video], 'shorts.mp4', { type: 'video/mp4' }))).url
         setBusy('승인 중…')
@@ -215,7 +217,7 @@ export default function SnsContentDetail() {
           <section className="panel">
             <div className="panel-head">
               <h2>
-                쇼츠 <span className="muted small">1080×1920 · 약 {Math.round(shortSeconds(detail.slides.length + 2 + (c.kind === 'PREPAID' ? 1 : 0)))}초 · 소리 없음</span>
+                쇼츠 <span className="muted small">1080×1920 · 약 {Math.round(shortDuration(deck))}초 · 소리 없음</span>
               </h2>
               {!approved && (
                 <button disabled={!!busy} onClick={previewShort}>
@@ -276,7 +278,10 @@ export default function SnsContentDetail() {
         <aside className="ai-side">
           <section className="panel">
             <div className="panel-head">
-              <h2>{SNS_KIND[c.kind]}</h2>
+              <h2>
+                {SNS_KIND[c.kind]}
+                {c.theme && <span className="muted small"> · {SNS_THEME[c.theme]}</span>}
+              </h2>
               <Badge tone={SNS_STATUS_TONE[c.status]}>{SNS_STATUS[c.status]}</Badge>
             </div>
             <dl className="history">

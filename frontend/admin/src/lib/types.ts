@@ -691,7 +691,11 @@ export interface SeoSettings {
 
 // ---------- 콘텐츠관리 > SNS 콘텐츠관리 (CT-03) ----------
 
-export type SnsKind = 'WEEKLY' | 'CHANGES' | 'PREPAID'
+export type SnsKind = 'WEEKLY' | 'CHANGES' | 'PREPAID' | 'SEASON'
+/** 시즌 테마 (SEASON 만) */
+export type SnsTheme = 'XMAS_SANTA' | 'XMAS_TREE'
+/** 시즌 콘텐츠에 쓰는 금주의 요금 탭 */
+export type SnsSeasonTab = 'VIDEO' | 'LONG' | 'PREPAID'
 export type SnsStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type SnsChannel = 'FACEBOOK' | 'INSTAGRAM' | 'YOUTUBE'
 
@@ -710,6 +714,8 @@ export interface SnsContent {
   status: SnsStatus
   rejectReason: string | null
   videoUrl: string | null
+  /** 시즌 테마 (시즌 콘텐츠만) */
+  theme: SnsTheme | null
   createdBy: string
   updatedBy: string | null
   approvedBy: string | null
