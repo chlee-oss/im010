@@ -4,7 +4,10 @@
 // 디자인: 메인 시안 B (파랑 #1E5BD8 + 흰색, IBM Plex Sans KR, 둥근 카드)
 // 문구는 서버가 요금제 데이터로 만든 것(slides)과 승인 화면에서 고친 표지 제목 · 부제만 쓴다.
 
-import type { SnsChannel, SnsContent, SnsKind, SnsSlide } from './types'
+// 시즌 콘텐츠(theme 있음)는 snsTheme.ts 그림을 입힌 장 · 움직이는 쇼츠(선물 상자가 열리거나 오너먼트가 커지며 카드가 나옴)로 만든다.
+
+import { GOLD, RED, THEME_PILL, bow, gift, holly, nightSky, ornament, ornamentColor, santa, snow, snowHill, tree, treeSpot } from './snsTheme'
+import type { SnsChannel, SnsContent, SnsKind, SnsSlide, SnsTheme } from './types'
 
 export const CARD_W = 1080
 export const CARD_H = 1350
@@ -22,10 +25,14 @@ const CORAL = '#D9432F'
 const FONT = '"IBM Plex Sans KR", sans-serif'
 const SITE = 'www.im010.co.kr'
 
-const KIND_LABEL: Record<SnsKind, string> = { WEEKLY: '이번 주 추천', CHANGES: '요금제 소식', PREPAID: '선불폰' }
+const KIND_LABEL: Record<SnsKind, string> = { WEEKLY: '이번 주 추천', CHANGES: '요금제 소식', PREPAID: '선불폰', SEASON: '시즌 추천' }
 
 export interface DeckInput {
   kind: SnsKind
+  /** 시즌 테마 (시즌 콘텐츠만) */
+  theme: SnsTheme | null
+  /** 선불 요금제 콘텐츠 (선불충전 안내 장을 넣는다) */
+  prepaid: boolean
   title: string
   subtitle: string | null
   basisDate: string
@@ -41,7 +48,7 @@ export function deckPages(d: DeckInput): DeckPage[] {
   return [
     { type: 'cover' },
     ...d.slides.map((slide): DeckPage => ({ type: 'plan', slide })),
-    ...(d.kind === 'PREPAID' ? [{ type: 'prepaid' } as DeckPage] : []),
+    ...(d.prepaid ? [{ type: 'prepaid' } as DeckPage] : []),
     { type: 'closing' },
   ]
 }
@@ -76,6 +83,7 @@ export function deckText(d: DeckInput): string {
     d.title,
     d.subtitle ?? '',
     KIND_LABEL[d.kind],
+    d.theme ? THEME_PILL[d.theme] : '',
     d.prepaidChargeText,
     ...d.slides.flatMap((s) => [s.partnerName, s.planName, s.spec, s.line, s.priceMain, s.priceNote ?? '', s.badge ?? '']),
     '0123456789.,·/()+% 광고 기준 가격 제휴사 사정에 따라 바뀔 수 있어요 자세한 내용은 에서 확인해 보세요 더 많은 요금제는 비교해 외 개 요금제가 더 있어요',
@@ -186,14 +194,17 @@ function drawCover(ctx: CanvasRenderingContext2D, d: DeckInput) {
   ctx.textAlign = 'left'
 }
 
-function drawPlan(ctx: CanvasRenderingContext2D, d: DeckInput, s: SnsSlide, no: number, total: number) {
-  ctx.fillStyle = PAPER
-  ctx.fillRect(0, 0, CARD_W, CARD_H)
-  ctx.fillStyle = BLUE
+/** 요금제 한 장. onDark 면 배경을 칠하지 않고(시즌 그림 배경 위) 바깥 글자를 흰색으로 쓴다 */
+function drawPlan(ctx: CanvasRenderingContext2D, d: DeckInput, s: SnsSlide, no: number, total: number, onDark = false) {
+  if (!onDark) {
+    ctx.fillStyle = PAPER
+    ctx.fillRect(0, 0, CARD_W, CARD_H)
+  }
+  ctx.fillStyle = onDark ? '#fff' : BLUE
   ctx.font = font(700, 46)
   ctx.fillText('im010', 80, 112)
   ctx.textAlign = 'right'
-  ctx.fillStyle = GRAY
+  ctx.fillStyle = onDark ? TINT : GRAY
   ctx.font = font(400, 32)
   ctx.fillText(`${no} / ${total}`, 1000, 110)
   ctx.textAlign = 'left'
@@ -245,7 +256,7 @@ function drawPlan(ctx: CanvasRenderingContext2D, d: DeckInput, s: SnsSlide, no: 
   ctx.font = font(400, 30)
   ctx.fillText(`${dot(d.basisDate)} 기준 · 제휴사 사정에 따라 바뀔 수 있어요`, x, 1150)
   ctx.textAlign = 'center'
-  ctx.fillStyle = GRAY
+  ctx.fillStyle = onDark ? '#fff' : GRAY
   ctx.font = font(400, 32)
   ctx.fillText('자세한 내용은 im010에서 확인해 보세요', CARD_W / 2, 1268)
   ctx.textAlign = 'left'
@@ -271,13 +282,16 @@ function drawPrepaid(ctx: CanvasRenderingContext2D, d: DeckInput) {
   ctx.textAlign = 'left'
 }
 
-function drawClosing(ctx: CanvasRenderingContext2D, d: DeckInput) {
-  ctx.fillStyle = BLUE
-  ctx.fillRect(0, 0, CARD_W, CARD_H)
-  ctx.fillStyle = 'rgba(255,255,255,0.07)'
-  ctx.beginPath()
-  ctx.arc(980, 1180, 320, 0, Math.PI * 2)
-  ctx.fill()
+/** 마무리 장. onDark 면 배경을 칠하지 않는다 (시즌 그림 배경 위) */
+function drawClosing(ctx: CanvasRenderingContext2D, d: DeckInput, onDark = false) {
+  if (!onDark) {
+    ctx.fillStyle = BLUE
+    ctx.fillRect(0, 0, CARD_W, CARD_H)
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'
+    ctx.beginPath()
+    ctx.arc(980, 1180, 320, 0, Math.PI * 2)
+    ctx.fill()
+  }
   ctx.textAlign = 'center'
   ctx.fillStyle = TINT
   ctx.font = font(600, 56)
@@ -307,6 +321,81 @@ function drawClosing(ctx: CanvasRenderingContext2D, d: DeckInput) {
   ctx.textAlign = 'left'
 }
 
+// ---------- 시즌 장 (크리스마스 산타 · 트리) ----------
+
+function seasonCover(ctx: CanvasRenderingContext2D, d: DeckInput, theme: SnsTheme) {
+  nightSky(ctx, CARD_W, CARD_H)
+  snow(ctx, CARD_W, CARD_H, 0, 60, 3)
+  snowHill(ctx, CARD_W, 1150, 200)
+
+  ctx.fillStyle = '#fff'
+  ctx.font = font(700, 60)
+  ctx.fillText('im010', 80, 140)
+  pill(ctx, '광고', 880, 92, { size: 30, fg: '#fff', stroke: 'rgba(255,255,255,0.8)' })
+  pill(ctx, THEME_PILL[theme], 80, 280, { size: 38, fg: '#fff', bg: RED })
+
+  ctx.fillStyle = '#fff'
+  ctx.font = font(700, 84)
+  let y = lines(ctx, wrap(ctx, d.title, 920, 3), 80, 460, 106)
+  if (d.subtitle) {
+    ctx.fillStyle = TINT
+    ctx.font = font(600, 48)
+    y = lines(ctx, wrap(ctx, d.subtitle, 920, 2), 80, y + 16, 64)
+  }
+
+  // 그림은 제목 아래 남은 자리를 채운다 (바닥 = 눈 언덕 1185)
+  const room = 1185 - (y + 30)
+  gift(ctx, 200, 1185, 210, 160, RED, GOLD)
+  gift(ctx, 390, 1185, 140, 110, '#2F6FE4', '#fff')
+  if (theme === 'XMAS_SANTA') {
+    const s = Math.max(0.5, Math.min(0.9, room / 470))
+    santa(ctx, 730, 1185 - 290 * s, s)
+  } else {
+    const h = Math.max(280, Math.min(480, room))
+    tree(ctx, 760, 1185 - h, h, d.slides.length)
+  }
+
+  ctx.font = font(400, 34)
+  ctx.fillStyle = BLUE_DARK
+  ctx.fillText(`${dot(d.basisDate)} 가격 기준`, 80, 1290)
+  ctx.textAlign = 'right'
+  ctx.font = font(600, 34)
+  ctx.fillText(SITE, 1000, 1290)
+  ctx.textAlign = 'left'
+}
+
+function seasonPlan(ctx: CanvasRenderingContext2D, d: DeckInput, theme: SnsTheme, s: SnsSlide, no: number, total: number) {
+  nightSky(ctx, CARD_W, CARD_H)
+  snow(ctx, CARD_W, CARD_H, 0, 50, 11 + no)
+  drawPlan(ctx, d, s, no, total, true)
+  if (theme === 'XMAS_SANTA') {
+    bow(ctx, CARD_W / 2, 182, 1.05, RED)
+  } else {
+    ctx.strokeStyle = GOLD
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(CARD_W / 2, 0)
+    ctx.lineTo(CARD_W / 2, 140)
+    ctx.stroke()
+    ornament(ctx, CARD_W / 2, 186, 38, ornamentColor(no - 2))
+  }
+  holly(ctx, 965, 1196, 0.9)
+}
+
+function seasonPrepaid(ctx: CanvasRenderingContext2D, d: DeckInput) {
+  drawPrepaid(ctx, d)
+  holly(ctx, 130, 250, 1.1)
+  holly(ctx, 950, 250, 1.1)
+}
+
+function seasonClosing(ctx: CanvasRenderingContext2D, d: DeckInput, theme: SnsTheme) {
+  nightSky(ctx, CARD_W, CARD_H)
+  snow(ctx, CARD_W, CARD_H, 0, 60, 5)
+  if (theme === 'XMAS_SANTA') santa(ctx, 500, 260, 0.42)
+  else tree(ctx, CARD_W / 2, 100, 290, d.slides.length)
+  drawClosing(ctx, d, true)
+}
+
 /** 한 장을 canvas(1080×1350)에 그린다 */
 export function drawPage(canvas: HTMLCanvasElement, d: DeckInput, page: DeckPage, index: number, total: number) {
   canvas.width = CARD_W
@@ -315,6 +404,13 @@ export function drawPage(canvas: HTMLCanvasElement, d: DeckInput, page: DeckPage
   ctx.clearRect(0, 0, CARD_W, CARD_H)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
+  if (d.theme) {
+    if (page.type === 'cover') seasonCover(ctx, d, d.theme)
+    else if (page.type === 'plan') seasonPlan(ctx, d, d.theme, page.slide, index + 1, total)
+    else if (page.type === 'prepaid') seasonPrepaid(ctx, d)
+    else seasonClosing(ctx, d, d.theme)
+    return
+  }
   if (page.type === 'cover') drawCover(ctx, d)
   else if (page.type === 'plan') drawPlan(ctx, d, page.slide, index + 1, total)
   else if (page.type === 'prepaid') drawPrepaid(ctx, d)
@@ -342,23 +438,29 @@ const SLIDE_SEC = 3.2
 const FADE_SEC = 0.4
 /** 서버 업로드 한도(5MB) 안에 들도록 */
 const MAX_VIDEO_BYTES = 4.7 * 1024 * 1024
+/** 시즌 쇼츠 장면 길이 (초): 표지 · 요금제 · 선불 안내 · 마무리 */
+const SEASON_SEC = { cover: 3.5, plan: 3.0, prepaid: 3.0, closing: 3.5 }
+/** 시즌 쇼츠: 장면 처음 이만큼은 상자 · 오너먼트에서 카드가 나오는 움직임 */
+const POP_START = 0.45
+const POP_SEC = 0.55
+const CARD_Y = 285
 
-/** 쇼츠 한 화면: 위아래 파란 띠 + 가운데 카드 */
-function shortFrame(card: HTMLCanvasElement): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = SHORT_W
-  c.height = SHORT_H
-  const ctx = c.getContext('2d')!
-  ctx.fillStyle = BLUE_DARK
-  ctx.fillRect(0, 0, SHORT_W, SHORT_H)
+/** 쇼츠 위아래 띠 (일반: 파란 바탕, 시즌: 밤하늘 + 내리는 눈) */
+function shortBand(ctx: CanvasRenderingContext2D, theme: SnsTheme | null, t: number) {
+  if (theme) {
+    nightSky(ctx, SHORT_W, SHORT_H)
+    snow(ctx, SHORT_W, SHORT_H, t, 90, 21)
+  } else {
+    ctx.fillStyle = BLUE_DARK
+    ctx.fillRect(0, 0, SHORT_W, SHORT_H)
+  }
   ctx.textAlign = 'center'
   ctx.fillStyle = '#fff'
   ctx.font = font(700, 76)
   ctx.fillText('im010', SHORT_W / 2, 160)
   ctx.fillStyle = TINT
   ctx.font = font(400, 40)
-  ctx.fillText('알뜰폰 요금제 비교', SHORT_W / 2, 225)
-  ctx.drawImage(card, 0, 285, CARD_W, CARD_H)
+  ctx.fillText(theme ? '메리 크리스마스 · 알뜰폰 요금제 비교' : '알뜰폰 요금제 비교', SHORT_W / 2, 225)
   ctx.fillStyle = '#fff'
   ctx.font = font(600, 46)
   ctx.fillText(SITE, SHORT_W / 2, 1760)
@@ -366,6 +468,16 @@ function shortFrame(card: HTMLCanvasElement): HTMLCanvasElement {
   ctx.font = font(400, 32)
   ctx.fillText('#광고', SHORT_W / 2, 1830)
   ctx.textAlign = 'left'
+}
+
+/** 쇼츠 한 화면 (일반 쇼츠: 띠 + 가운데 카드) */
+function shortFrame(card: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = SHORT_W
+  c.height = SHORT_H
+  const ctx = c.getContext('2d')!
+  shortBand(ctx, null, 0)
+  ctx.drawImage(card, 0, CARD_Y, CARD_W, CARD_H)
   return c
 }
 
@@ -375,34 +487,85 @@ export function mp4Type(): string | null {
   return ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) ?? null
 }
 
-export const shortSeconds = (cards: number) => cards * SLIDE_SEC
-
-/**
- * 카드를 넘기는 쇼츠 영상을 녹화한다. canvas 는 화면에 보이는 미리보기 (녹화되는 장면이 그대로 보인다).
- * 실제 시간만큼 걸리고(장당 3.2초), 녹화 중 다른 탭으로 가면 화면이 멈춰 실패로 끝낸다. 5MB 를 넘으면 화질을 낮춰 한 번 더 녹화한다.
- */
-export async function recordShort(cards: HTMLCanvasElement[], canvas: HTMLCanvasElement, onProgress?: (sec: number, total: number) => void): Promise<Blob> {
-  const type = mp4Type()
-  if (!type) throw new Error('이 브라우저는 MP4 녹화를 지원하지 않습니다. 최신 Chrome에서 승인해 주세요')
-  const frames = cards.map(shortFrame)
-  for (const bitrate of [1_500_000, 900_000]) {
-    const blob = await recordOnce(frames, canvas, type, bitrate, onProgress)
-    if (blob.size <= MAX_VIDEO_BYTES) return blob
-  }
-  throw new Error('쇼츠 영상이 5MB를 넘었습니다. 다시 시도해 주세요')
+interface Scene {
+  dur: number
+  page: DeckPage
 }
 
-function recordOnce(frames: HTMLCanvasElement[], canvas: HTMLCanvasElement, type: string, bitrate: number, onProgress?: (sec: number, total: number) => void): Promise<Blob> {
-  canvas.width = SHORT_W
-  canvas.height = SHORT_H
-  const ctx = canvas.getContext('2d')!
-  const total = frames.length * SLIDE_SEC
-  const stream = canvas.captureStream(30)
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate })
-  const chunks: Blob[] = []
-  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
+function seasonScenes(d: DeckInput): Scene[] {
+  return deckPages(d).map((page) => ({ page, dur: SEASON_SEC[page.type] }))
+}
 
-  const draw = (t: number) => {
+/** 쇼츠 길이 (초) */
+export function shortDuration(d: DeckInput): number {
+  return d.theme ? seasonScenes(d).reduce((n, s) => n + s.dur, 0) : deckPages(d).length * SLIDE_SEC
+}
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+const easeOut = (v: number) => 1 - (1 - v) ** 3
+
+/** 카드를 (cx, cy) 가운데에 scale 배율로 */
+function drawCard(ctx: CanvasRenderingContext2D, card: HTMLCanvasElement, cx: number, cy: number, scale: number, alpha = 1) {
+  if (alpha <= 0 || scale <= 0) return
+  ctx.save()
+  ctx.globalAlpha = alpha
+  const w = CARD_W * scale
+  const h = CARD_H * scale
+  ctx.drawImage(card, cx - w / 2, cy - h / 2, w, h)
+  ctx.restore()
+}
+
+/** 시즌 쇼츠 t초 화면: 요금제 장은 선물 상자가 열리거나(산타) 트리 오너먼트가 커지며(트리) 카드가 나온다 */
+function seasonDrawer(d: DeckInput, theme: SnsTheme, cards: HTMLCanvasElement[]) {
+  const scenes = seasonScenes(d)
+  const starts = scenes.map((_, i) => scenes.slice(0, i).reduce((n, s) => n + s.dur, 0))
+  const midX = SHORT_W / 2
+  const midY = CARD_Y + CARD_H / 2
+  return (ctx: CanvasRenderingContext2D, t: number) => {
+    let i = scenes.length - 1
+    while (i > 0 && t < starts[i]) i--
+    const local = t - starts[i]
+    const scene = scenes[i]
+    shortBand(ctx, theme, t)
+
+    if (scene.page.type === 'cover') {
+      drawCard(ctx, cards[0], midX, midY, 1 + 0.03 * (local / scene.dur))
+      return
+    }
+    // 앞 장면 카드가 사라진다
+    const prevFade = clamp01(1 - local / 0.35)
+    if (prevFade > 0) drawCard(ctx, cards[i - 1], midX, midY, 1, prevFade)
+
+    if (scene.page.type !== 'plan') {
+      drawCard(ctx, cards[i], midX, midY, 1, clamp01(local / FADE_SEC))
+      return
+    }
+    const no = i - 1 // 요금제 순번 (0부터)
+    const pop = easeOut(clamp01((local - POP_START) / POP_SEC))
+    let fromX = midX
+    let fromY = midY + 220
+    if (theme === 'XMAS_SANTA') {
+      ctx.save()
+      ctx.globalAlpha = 1 - pop
+      gift(ctx, midX, midY + 330, 340, 260, ornamentColor(no), no % 2 ? '#fff' : GOLD, easeOut(clamp01((local - 0.1) / 0.45)))
+      ctx.restore()
+    } else {
+      const top = CARD_Y + 120
+      const h = 1150
+      ;[fromX, fromY] = treeSpot(midX, top, h, no)
+      ctx.save()
+      ctx.globalAlpha = 1 - pop
+      tree(ctx, midX, top, h, Math.min(d.slides.length, 7), no, t)
+      ctx.restore()
+    }
+    if (pop > 0) drawCard(ctx, cards[i], fromX + (midX - fromX) * pop, fromY + (midY - fromY) * pop, 0.08 + 0.92 * pop, Math.min(1, pop * 1.6))
+  }
+}
+
+/** 일반 쇼츠 t초 화면: 카드를 3.2초씩 넘기고 0.4초 겹쳐 바꾼다 */
+function plainDrawer(cards: HTMLCanvasElement[]) {
+  const frames = cards.map(shortFrame)
+  return (ctx: CanvasRenderingContext2D, t: number) => {
     const i = Math.min(frames.length - 1, Math.floor(t / SLIDE_SEC))
     const local = t - i * SLIDE_SEC
     ctx.globalAlpha = 1
@@ -413,6 +576,41 @@ function recordOnce(frames: HTMLCanvasElement[], canvas: HTMLCanvasElement, type
       ctx.globalAlpha = 1
     }
   }
+}
+
+/**
+ * 쇼츠 영상을 녹화한다. cards 는 renderDeck 결과, canvas 는 화면에 보이는 미리보기 (녹화되는 장면이 그대로 보인다).
+ * 실제 시간만큼 걸리고, 녹화 중 다른 탭으로 가면 화면이 멈춰 실패로 끝낸다. 4.7MB 를 넘으면 화질을 낮춰 한 번 더 녹화한다.
+ */
+export async function recordShort(d: DeckInput, cards: HTMLCanvasElement[], canvas: HTMLCanvasElement, onProgress?: (sec: number, total: number) => void): Promise<Blob> {
+  const type = mp4Type()
+  if (!type) throw new Error('이 브라우저는 MP4 녹화를 지원하지 않습니다. 최신 Chrome에서 승인해 주세요')
+  const draw = d.theme ? seasonDrawer(d, d.theme, cards) : plainDrawer(cards)
+  const total = shortDuration(d)
+  // 길이에 맞춰 비트레이트를 정한다 (용량 = 비트레이트 × 길이)
+  const fit = Math.floor((MAX_VIDEO_BYTES * 8 * 0.85) / total)
+  for (const bitrate of [Math.min(1_500_000, fit), Math.min(900_000, Math.floor(fit * 0.6))]) {
+    const blob = await recordOnce(draw, total, canvas, type, bitrate, onProgress)
+    if (blob.size <= MAX_VIDEO_BYTES) return blob
+  }
+  throw new Error('쇼츠 영상이 5MB를 넘었습니다. 다시 시도해 주세요')
+}
+
+function recordOnce(
+  draw: (ctx: CanvasRenderingContext2D, t: number) => void,
+  total: number,
+  canvas: HTMLCanvasElement,
+  type: string,
+  bitrate: number,
+  onProgress?: (sec: number, total: number) => void,
+): Promise<Blob> {
+  canvas.width = SHORT_W
+  canvas.height = SHORT_H
+  const ctx = canvas.getContext('2d')!
+  const stream = canvas.captureStream(30)
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate })
+  const chunks: Blob[] = []
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
 
   return new Promise((resolve, reject) => {
     let failed = false
@@ -431,13 +629,13 @@ function recordOnce(frames: HTMLCanvasElement[], canvas: HTMLCanvasElement, type
       if (failed) reject(new Error('녹화 중에 다른 탭으로 이동해 영상이 끊겼습니다. 이 탭을 연 채로 다시 시도해 주세요'))
       else resolve(new Blob(chunks, { type: 'video/mp4' }))
     }
-    draw(0)
+    draw(ctx, 0)
     rec.start(1000)
     const start = performance.now()
     const tick = () => {
       if (failed) return
       const t = (performance.now() - start) / 1000
-      draw(Math.min(t, total))
+      draw(ctx, Math.min(t, total))
       onProgress?.(Math.min(t, total), total)
       if (t < total + 0.3) raf = requestAnimationFrame(tick)
       else rec.stop()

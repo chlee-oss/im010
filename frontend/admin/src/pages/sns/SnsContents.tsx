@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge, Empty, Loading, PageHead, Pager, Tabs } from '../../components/ui'
 import { get, post, qs } from '../../lib/api'
-import { SNS_CHANNEL, SNS_KIND, SNS_STATUS, dateTime } from '../../lib/format'
+import { SNS_CHANNEL, SNS_KIND, SNS_SEASON_TAB, SNS_STATUS, SNS_THEME, dateTime } from '../../lib/format'
 import { useMe } from '../../lib/me'
 import { useNotify } from '../../lib/notice'
 import type { SnsGenerateResult, SnsPage } from '../../lib/types'
@@ -20,6 +20,8 @@ export default function SnsContents() {
   const kind = params.get('kind') ?? ''
   const page = Number(params.get('page') ?? 1)
   const [genKind, setGenKind] = useState('WEEKLY')
+  const [genTheme, setGenTheme] = useState('XMAS_SANTA')
+  const [genTab, setGenTab] = useState('VIDEO')
   const [busy, setBusy] = useState(false)
   const { data, error, reload } = useLoad(() => get<SnsPage>('/contents/sns' + qs({ status: status === 'ALL' ? '' : status, kind, page })), [status, kind, page])
 
@@ -34,7 +36,7 @@ export default function SnsContents() {
   const generate = async () => {
     setBusy(true)
     try {
-      const r = await post<SnsGenerateResult>('/contents/sns/generate', { kind: genKind })
+      const r = await post<SnsGenerateResult>('/contents/sns/generate', genKind === 'SEASON' ? { kind: genKind, theme: genTheme, tab: genTab } : { kind: genKind })
       if (r.id) {
         notify('ok', `${SNS_KIND[genKind]} 초안을 만들었습니다`)
         navigate(`/contents/sns/${r.id}`)
@@ -61,6 +63,24 @@ export default function SnsContents() {
                 </option>
               ))}
             </select>
+            {genKind === 'SEASON' && (
+              <>
+                <select value={genTheme} onChange={(e) => setGenTheme(e.target.value)} aria-label="시즌 테마">
+                  {Object.entries(SNS_THEME).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+                <select value={genTab} onChange={(e) => setGenTab(e.target.value)} aria-label="요금제 탭">
+                  {Object.entries(SNS_SEASON_TAB).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             <button className="primary" disabled={busy} onClick={generate}>
               지금 만들기
             </button>
@@ -118,7 +138,10 @@ export default function SnsContents() {
             <tbody>
               {data.items.map(({ content: c, slideCount, postedChannels }) => (
                 <tr key={c.id} className="clickable" onClick={() => navigate(`/contents/sns/${c.id}`)}>
-                  <td>{SNS_KIND[c.kind]}</td>
+                  <td>
+                    {SNS_KIND[c.kind]}
+                    {c.theme && <div className="small muted">{SNS_THEME[c.theme]}</div>}
+                  </td>
                   <td>
                     <b>{c.title}</b>
                     {c.subtitle && <div className="small muted">{c.subtitle}</div>}
