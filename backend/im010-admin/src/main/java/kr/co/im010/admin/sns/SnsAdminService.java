@@ -175,16 +175,34 @@ public class SnsAdminService {
         return detail(id);
     }
 
-    /** 지금 만들기 (요일과 상관없이 한 종류) */
-    public SnsDrafts.Result generate(String kind) {
+    /** 지금 만들기 (요일과 상관없이 한 종류). 시즌은 테마 · 탭을 함께 고른다 */
+    public SnsDrafts.Result generate(String kind, String theme, String tab) {
         if (kind == null || !SnsDrafts.KINDS.contains(kind)) {
             throw ApiException.badRequest("만들 종류를 골라 주세요");
         }
-        SnsDrafts.Result r = SnsDrafts.run(kind, planMapper, sns, LocalDate.now(SnsDraftBuilder.KST), by());
+        LocalDate today = LocalDate.now(SnsDraftBuilder.KST);
+        SnsDrafts.Result r;
+        String detail = kind;
+        if ("SEASON".equals(kind)) {
+            SnsDraftBuilder.SeasonTheme t = parse(SnsDraftBuilder.SeasonTheme.class, theme, "시즌 테마를 골라 주세요");
+            SnsDraftBuilder.SeasonTab b = parse(SnsDraftBuilder.SeasonTab.class, tab, "요금제 탭을 골라 주세요");
+            r = SnsDrafts.runSeason(t, b, planMapper, sns, today, by());
+            detail = kind + " " + t.name() + " " + b.name();
+        } else {
+            r = SnsDrafts.run(kind, planMapper, sns, today, by());
+        }
         if (r.id() != null) {
-            audit.action(PROGRAM, "SNS_GENERATE", "sns_content " + r.id(), kind);
+            audit.action(PROGRAM, "SNS_GENERATE", "sns_content " + r.id(), detail);
         }
         return r;
+    }
+
+    private static <E extends Enum<E>> E parse(Class<E> type, String value, String message) {
+        try {
+            return Enum.valueOf(type, value == null ? "" : value);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest(message);
+        }
     }
 
     // ---------- 도우미 ----------

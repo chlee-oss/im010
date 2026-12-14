@@ -29,7 +29,8 @@ public class SnsAdminController {
     public record PostedRequest(List<String> channels) {
     }
 
-    public record GenerateRequest(String kind) {
+    /** theme · tab 은 시즌(SEASON)일 때만 */
+    public record GenerateRequest(String kind, String theme, String tab) {
     }
 
     private static final String CT03 = SnsAdminService.PROGRAM;
@@ -87,6 +88,6 @@ public class SnsAdminController {
     @PostMapping("/generate")
     @RequiresPermission(program = CT03, action = Action.EDIT)
     public SnsDrafts.Result generate(@RequestBody GenerateRequest body) {
-        return service.generate(body.kind());
+        return service.generate(body.kind(), body.theme(), body.tab());
     }
 }

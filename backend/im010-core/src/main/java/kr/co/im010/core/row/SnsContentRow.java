@@ -5,7 +5,7 @@ import java.time.OffsetDateTime;
 
 /**
  * SNS 콘텐츠 한 건 (CT-03). hashtags · cardUrls · postedChannels 는 DB 배열을 '|' 로 이어 붙인 문자열,
- * slidesJson · excludedJson 은 SnsDraftBuilder.Slide · Excluded 목록 JSON.
+ * slidesJson · excludedJson 은 SnsDraftBuilder.Slide · Excluded 목록 JSON. theme 은 시즌 콘텐츠만 (XMAS_SANTA · XMAS_TREE).
  */
 public record SnsContentRow(
         long id,
@@ -26,6 +26,7 @@ public record SnsContentRow(
         String cardUrls,
         String videoUrl,
         String postedChannels,
+        String theme,
         String createdBy,
         String updatedBy,
         String approvedBy,

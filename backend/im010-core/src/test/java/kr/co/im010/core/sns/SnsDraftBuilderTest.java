@@ -123,4 +123,53 @@ class SnsDraftBuilderTest {
         assertTrue(d.caption().contains("선불충전은 im010과 함께 하는 thepay · 010pay에서 할 수 있어요."));
         assertEquals("/prepaid", d.linkPath());
     }
+
+    @Test
+    void seasonShowsEveryPartnerOfTheTabUpToSevenAndKeysByMonth() {
+        // 영상많이: 할인 8개월 미만 · QoS 3Mbps 이상 · 1~2만원대. 제휴사 9곳 → 7개 + 외 2개
+        List<PlanRow> plans = new java.util.ArrayList<>();
+        long id = 1;
+        for (String partner : List.of("a", "b", "c", "d", "e", "f", "g", "h", "i")) {
+            plans.add(post(id++, partner, 15000, 7, 50000, "5Mbps", "LTE"));
+            plans.add(post(id++, partner, 9000, 7, 50000, "5Mbps", "LTE"));       // 1만원 미만 → 영상많이 아님
+            plans.add(post(id++, partner, 18000, 24, 30000, "3Mbps", "LTE"));     // 오래오래
+        }
+        LocalDate day = LocalDate.of(2026, 12, 16);
+        SnsDraftBuilder.Draft d = SnsDraftBuilder.season(SnsDraftBuilder.SeasonTheme.XMAS_SANTA, SnsDraftBuilder.SeasonTab.VIDEO,
+                plans, day);
+        assertNotNull(d);
+        assertEquals("SEASON", d.kind());
+        assertEquals("XMAS_SANTA", d.theme());
+        assertEquals("SEASON:XMAS_SANTA:VIDEO:2026-12", d.sourceKey());
+        assertEquals("im010 산타가 골라 온 \"영상많이\" 요금제", d.title());
+        assertEquals(7, d.slides().size());
+        assertEquals(2, d.moreCount());
+        assertEquals(7, d.slides().stream().map(SnsDraftBuilder.Slide::partnerName).distinct().count());
+        assertTrue(d.slides().stream().allMatch(s -> s.priceMain().equals("월 15,000원")));
+        assertEquals("광고", d.hashtags().get(0));
+        assertEquals("/weekly", d.linkPath());
+        assertTrue(d.caption().contains("가격은 2026년 12월 16일 기준"));
+        assertTrue(d.caption().contains("외 2개 요금제"));
+        assertTrue(d.title().length() <= 40);
+
+        SnsDraftBuilder.Draft tree = SnsDraftBuilder.season(SnsDraftBuilder.SeasonTheme.XMAS_TREE, SnsDraftBuilder.SeasonTab.LONG,
+                plans, day);
+        assertEquals("할인이 오래오래 이어지는 요금제 트리", tree.title());
+        assertTrue(tree.slides().stream().allMatch(s -> "24개월간, 이후 월 30,000원".equals(s.priceNote())));
+    }
+
+    @Test
+    void seasonPrepaidCarriesChargeGuideAndOtherKindsHaveNoTheme() {
+        List<PlanRow> plans = List.of(prepaid(1, "a", 36000, 30), prepaid(2, "b", 33000, 30), prepaid(3, "b", 30000, 30),
+                post(4, "a", 500, 7, 16500, null, "LTE"));
+        SnsDraftBuilder.Draft d = SnsDraftBuilder.season(SnsDraftBuilder.SeasonTheme.XMAS_TREE, SnsDraftBuilder.SeasonTab.PREPAID,
+                plans, LocalDate.of(2026, 12, 21));
+        assertEquals(2, d.slides().size());
+        assertEquals("/prepaid", d.linkPath());
+        assertTrue(d.caption().contains("선불충전은 im010과 함께 하는 thepay · 010pay에서 할 수 있어요."));
+        assertEquals("sns_xmas_tree_prepaid_202612", d.campaign());
+        assertNull(SnsDraftBuilder.prepaid(plans, LocalDate.of(2026, 12, 17)).theme());
+        assertNull(SnsDraftBuilder.season(SnsDraftBuilder.SeasonTheme.XMAS_TREE, SnsDraftBuilder.SeasonTab.LONG, plans,
+                LocalDate.of(2026, 12, 21)));
+    }
 }
