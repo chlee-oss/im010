@@ -32,6 +32,7 @@ import kr.co.im010.core.row.PlanRow;
  *       제휴사마다 1개 → 최대 3개</li>
  *   <li>CHANGES 새 요금제 · 가격 인하 (매일): 전날(한국 날짜) 처음 게시됐거나 월 요금이 내려간 요금제 → 가격 인하 먼저, 제휴사를 번갈아 최대 3개</li>
  *   <li>PREPAID 선불폰 (목요일): 선불 요금제를 제휴사마다 1개 → 최대 3개</li>
+ *   <li>SEASON 시즌 (백오피스에서 만들 때만): 테마(크리스마스 산타 · 트리) + 금주의 요금 탭 하나의 요금제를 모두 (최대 7개)</li>
  * </ul>
  * 가격 문구 규칙: 할인 기간이 있으면 반드시 "N개월간, 이후 월 ○원"을 붙인다. 할인 후 요금을 모르는 요금제는 빼고 이유를 남긴다.
  * 같은 날짜로 다시 부르면 같은 결과가 나온다 (섞는 순서를 날짜로 정함).
@@ -47,6 +48,7 @@ public final class SnsDraftBuilder {
     /** 선불 충전 안내 (표기 규칙: "im010과 함께 하는 thepay · 010pay" 만 쓴다) */
     public static final String PREPAID_CHARGE_TEXT = "선불충전은 im010과 함께 하는 thepay · 010pay에서 할 수 있어요.";
 
+    private static final String PREPAID_INTRO = "약정 없이 충전해서 쓰는 선불폰 요금제를 제휴사마다 하나씩 골랐어요.";
     private static final DateTimeFormatter BASIS = DateTimeFormatter.ofPattern("yyyy년 M월 d일", Locale.KOREAN);
     private static final DateTimeFormatter MONTH_DAY = DateTimeFormatter.ofPattern("M월 d일", Locale.KOREAN);
     private static final DateTimeFormatter COMPACT = DateTimeFormatter.BASIC_ISO_DATE;
@@ -63,7 +65,7 @@ public final class SnsDraftBuilder {
 
     public record Draft(String kind, String sourceKey, String title, String subtitle, LocalDate basisDate, List<Slide> slides,
                         List<Excluded> excluded, int moreCount, String caption, List<String> hashtags, String linkPath,
-                        String campaign) {
+                        String campaign, String theme) {
     }
 
     private SnsDraftBuilder() {
@@ -106,10 +108,7 @@ public final class SnsDraftBuilder {
         int start = (int) Math.floorMod(monday.toEpochDay() / 7, tabs.length);
         for (int i = 0; i < tabs.length; i++) {
             WeeklyTab tab = tabs[(start + i) % tabs.length];
-            List<PlanRow> pool = plans.stream().filter(p -> "POSTPAID".equals(p.planType()) && tab.ok.test(p)).toList();
-            Comparator<PlanRow> order = Comparator.<PlanRow, List<Integer>>comparing(tab.rank, SnsDraftBuilder::compareLists)
-                    .thenComparing(SnsDraftBuilder::priceOf).thenComparingLong(PlanRow::id);
-            Picked picked = onePerPartner(pool, order, new Random(monday.toEpochDay()));
+            Picked picked = pickTab(tab, plans, new Random(monday.toEpochDay()));
             if (picked.slides.isEmpty()) {
                 continue;
             }
@@ -120,7 +119,7 @@ public final class SnsDraftBuilder {
                     + "\n" + basisLine(today);
             return new Draft("WEEKLY", "WEEKLY:" + monday, "이번 주 알뜰폰 추천 요금제 " + shown.size(), tab.subtitle, today,
                     shown, picked.excluded, more, caption, List.of("광고", "알뜰폰", "알뜰폰요금제", "요금제추천", "im010"),
-                    LINK_WEEKLY, "sns_weekly_" + monday.format(COMPACT));
+                    LINK_WEEKLY, "sns_weekly_" + monday.format(COMPACT), null);
         }
         return null;
     }
@@ -174,30 +173,92 @@ public final class SnsDraftBuilder {
                 + moreLine(more) + "\n" + basisLine(today);
         return new Draft("CHANGES", "CHANGES:" + day, what + " 알뜰폰 요금제", day.format(MONTH_DAY) + " 소식", today, shown,
                 excluded, more, caption, List.of("광고", "알뜰폰", "알뜰폰요금제", "신규요금제", "요금제추천", "im010"),
-                LINK_CHANGES, "sns_changes_" + day.format(COMPACT));
+                LINK_CHANGES, "sns_changes_" + day.format(COMPACT), null);
     }
 
     // ---------- 선불폰 ----------
 
     /** 선불 요금제를 제휴사마다 1개 (제휴사 안에서는 날짜로 정한 순서로 하나). 없으면 null */
     public static Draft prepaid(List<PlanRow> plans, LocalDate today) {
-        Random random = new Random(today.toEpochDay());
-        List<PlanRow> pool = new ArrayList<>(plans.stream().filter(p -> "PREPAID".equals(p.planType()))
-                .sorted(Comparator.comparingLong(PlanRow::id)).toList());
-        Collections.shuffle(pool, random);   // 제휴사 안에서 무작위 (고객 화면 "선불은어때"와 같음)
-        Picked picked = onePerPartner(pool, (a, b) -> 0, random);
+        Picked picked = pickPrepaid(plans, new Random(today.toEpochDay()));
         if (picked.slides.isEmpty()) {
             return null;
         }
         List<Slide> slides = picked.slides.stream().map(p -> slide(p, null)).toList();
         List<Slide> shown = slides.subList(0, Math.min(MAX_SLIDES, slides.size()));
         int more = slides.size() - shown.size();
-        String caption = "약정 없이 충전해서 쓰는 선불폰 요금제를 제휴사마다 하나씩 골랐어요.\n\n" + lines(shown, false) + moreLine(more)
+        String caption = PREPAID_INTRO + "\n\n" + lines(shown, false) + moreLine(more)
                 + "\n" + PREPAID_CHARGE_TEXT + "\n" + basisLine(today);
         return new Draft("PREPAID", "PREPAID:" + today, "약정 없는 선불폰 요금제 " + shown.size(), "충전해서 쓰는 선불 알뜰폰", today,
                 shown, picked.excluded, more, caption,
                 List.of("광고", "선불폰", "선불요금제", "선불충전", "알뜰폰", "thepay", "010pay", "im010"),
-                LINK_PREPAID, "sns_prepaid_" + today.format(COMPACT));
+                LINK_PREPAID, "sns_prepaid_" + today.format(COMPACT), null);
+    }
+
+    // ---------- 시즌 (테마 그림을 입힌 콘텐츠) ----------
+
+    /** 시즌 테마. 그림은 백오피스 렌더러(frontend/admin/src/lib/snsTheme.ts)가 테마 값으로 그린다 */
+    public enum SeasonTheme {
+        XMAS_SANTA("im010 산타가 골라 온 요금제예요."),
+        XMAS_TREE("크리스마스 트리에 요금제를 하나씩 달아 봤어요.");
+
+        final String intro;
+
+        SeasonTheme(String intro) {
+            this.intro = intro;
+        }
+    }
+
+    /** 시즌 콘텐츠에 쓰는 금주의 요금 탭 (고객 화면 탭 이름 그대로) */
+    public enum SeasonTab {
+        VIDEO("영상많이", "데이터를 다 써도 빠르게 쓰는 요금제", "영상많이 요금제 트리"),
+        LONG("오래오래", "할인이 24개월 이상 이어지는 요금제", "할인이 오래오래 이어지는 요금제 트리"),
+        PREPAID("선불은어때", "약정 없이 충전해서 쓰는 요금제", "선불은 어때요? 선불 요금제 트리");
+
+        final String label;
+        final String subtitle;
+        final String treeTitle;
+
+        SeasonTab(String label, String subtitle, String treeTitle) {
+            this.label = label;
+            this.subtitle = subtitle;
+            this.treeTitle = treeTitle;
+        }
+    }
+
+    /** 시즌 콘텐츠 카드 수 한도 (표지 · 선불 안내 · 마무리를 더해 카드 10장 이하) */
+    public static final int MAX_SEASON_SLIDES = 7;
+
+    /**
+     * 시즌 콘텐츠: 금주의 요금 탭(영상많이 · 오래오래 · 선불은어때) 규칙으로 제휴사마다 1개씩 모두 (최대 7개).
+     * 제휴사 순서와 선불 요금제는 만드는 날짜로 섞는다. 같은 달 · 같은 테마 · 같은 탭은 한 건. 고를 요금제가 없으면 null
+     */
+    public static Draft season(SeasonTheme theme, SeasonTab tab, List<PlanRow> plans, LocalDate today) {
+        Random random = new Random(today.toEpochDay());
+        Picked picked = switch (tab) {
+            case VIDEO -> pickTab(WeeklyTab.VIDEO, plans, random);
+            case LONG -> pickTab(WeeklyTab.LONG, plans, random);
+            case PREPAID -> pickPrepaid(plans, random);
+        };
+        if (picked.slides.isEmpty()) {
+            return null;
+        }
+        boolean prepaid = tab == SeasonTab.PREPAID;
+        List<Slide> slides = picked.slides.stream().map(p -> slide(p, null)).toList();
+        List<Slide> shown = slides.subList(0, Math.min(MAX_SEASON_SLIDES, slides.size()));
+        int more = slides.size() - shown.size();
+        String intro = prepaid ? PREPAID_INTRO : tab == SeasonTab.VIDEO ? WeeklyTab.VIDEO.intro : WeeklyTab.LONG.intro;
+        String caption = theme.intro + " " + intro + "\n\n" + lines(shown, false) + moreLine(more) + "\n"
+                + (prepaid ? PREPAID_CHARGE_TEXT + "\n" : "") + basisLine(today);
+        String title = theme == SeasonTheme.XMAS_SANTA ? "im010 산타가 골라 온 \"" + tab.label + "\" 요금제" : tab.treeTitle;
+        List<String> tags = prepaid
+                ? List.of("광고", "선불폰", "선불요금제", "선불충전", "알뜰폰", "크리스마스", "thepay", "010pay", "im010")
+                : List.of("광고", "알뜰폰", "알뜰폰요금제", "요금제추천", "크리스마스", "im010");
+        String month = today.format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        String campaign = "sns_" + theme.name().toLowerCase(Locale.ROOT) + "_" + tab.name().toLowerCase(Locale.ROOT) + "_"
+                + month.replace("-", "");
+        return new Draft("SEASON", "SEASON:" + theme.name() + ":" + tab.name() + ":" + month, title, tab.subtitle, today, shown,
+                picked.excluded, more, caption, tags, prepaid ? LINK_PREPAID : LINK_WEEKLY, campaign, theme.name());
     }
 
     // ---------- 카드 문구 ----------
@@ -313,6 +374,22 @@ public final class SnsDraftBuilder {
     // ---------- 고르기 ----------
 
     private record Picked(List<PlanRow> slides, List<Excluded> excluded) {
+    }
+
+    /** 금주의 요금 탭 하나: 후불 중 탭 조건에 맞는 요금제를 제휴사마다 탭 우선순위 → 월 요금 → 번호 순으로 1개 */
+    private static Picked pickTab(WeeklyTab tab, List<PlanRow> plans, Random random) {
+        List<PlanRow> pool = plans.stream().filter(p -> "POSTPAID".equals(p.planType()) && tab.ok.test(p)).toList();
+        Comparator<PlanRow> order = Comparator.<PlanRow, List<Integer>>comparing(tab.rank, SnsDraftBuilder::compareLists)
+                .thenComparing(SnsDraftBuilder::priceOf).thenComparingLong(PlanRow::id);
+        return onePerPartner(pool, order, random);
+    }
+
+    /** 선불 요금제를 제휴사마다 1개 (제휴사 안에서도 무작위 — 고객 화면 "선불은어때"와 같음) */
+    private static Picked pickPrepaid(List<PlanRow> plans, Random random) {
+        List<PlanRow> pool = new ArrayList<>(plans.stream().filter(p -> "PREPAID".equals(p.planType()))
+                .sorted(Comparator.comparingLong(PlanRow::id)).toList());
+        Collections.shuffle(pool, random);
+        return onePerPartner(pool, (a, b) -> 0, random);
     }
 
     /**

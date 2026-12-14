@@ -7,7 +7,7 @@
         s.caption, array_to_string(s.hashtags, '|') AS hashtags, s.link_path, s.campaign, s.status, s.reject_reason,
         array_to_string(s.card_urls, '|') AS card_urls, s.video_url,
         array_to_string(s.posted_channels, '|') AS posted_channels,
-        s.created_by, s.updated_by, s.approved_by, s.approved_at, s.created_at, s.updated_at
+        s.theme, s.created_by, s.updated_by, s.approved_by, s.approved_at, s.created_at, s.updated_at
     </sql>
 
     <sql id="filter">
@@ -19,9 +19,9 @@
 
     <select id="insertDraft" resultType="java.lang.Long" flushCache="true" useCache="false">
         INSERT INTO sns_content (kind, source_key, title, subtitle, basis_date, slides_json, excluded_json, more_count,
-                                 caption, hashtags, link_path, campaign, created_by, updated_by)
+                                 caption, hashtags, link_path, campaign, theme, created_by, updated_by)
         VALUES (#{kind}, #{sourceKey}, #{title}, #{subtitle}, #{basisDate}, #{slidesJson}, #{excludedJson}, #{moreCount},
-                #{caption}, string_to_array(#{hashtags}, '|'), #{linkPath}, #{campaign}, #{by}, #{by})
+                #{caption}, string_to_array(#{hashtags}, '|'), #{linkPath}, #{campaign}, #{theme}, #{by}, #{by})
         ON CONFLICT (source_key) WHERE status &lt;&gt; 'REJECTED' DO NOTHING
         RETURNING id
     </select>

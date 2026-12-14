@@ -20,7 +20,8 @@ public interface SnsMapper {
                      @Param("subtitle") String subtitle, @Param("basisDate") LocalDate basisDate,
                      @Param("slidesJson") String slidesJson, @Param("excludedJson") String excludedJson,
                      @Param("moreCount") int moreCount, @Param("caption") String caption, @Param("hashtags") String hashtags,
-                     @Param("linkPath") String linkPath, @Param("campaign") String campaign, @Param("by") String by);
+                     @Param("linkPath") String linkPath, @Param("campaign") String campaign, @Param("theme") String theme,
+                     @Param("by") String by);
 
     List<SnsContentRow> findContents(@Param("kind") String kind, @Param("status") String status,
                                      @Param("limit") int limit, @Param("offset") int offset);
