@@ -62,7 +62,7 @@ class SitemapServiceTest {
         List<SitemapService.Url> urls = service.urls();
 
         assertThat(urls).extracting(SitemapService.Url::path).containsExactly(
-                "/", "/weekly", "/postpaid", "/prepaid", "/internet", "/new", "/faq", "/ai", "/ai/mobile", "/ai/misc",
+                "/", "/weekly", "/postpaid", "/postpaid/mv", "/prepaid", "/internet", "/new", "/faq", "/ai", "/ai/mobile", "/ai/misc",
                 "/ai/posts/6/11%EC%9B%94%20%EC%9A%94%EA%B8%88%EC%A0%9C%20%26%20%ED%98%9C%ED%83%9D",
                 "/ai/posts/2/old-post", "/plans/29", "/plans/24");
         java.util.Map<String, LocalDate> lastmod = new java.util.HashMap<>();
@@ -72,6 +72,8 @@ class SitemapServiceTest {
         // 서비스 랜딩 = 그 종류 요금제의 최신 수집일, 인터넷은 없음
         assertThat(lastmod.get("/postpaid")).isEqualTo(LocalDate.of(2026, 11, 8));
         assertThat(lastmod.get("/prepaid")).isEqualTo(LocalDate.of(2026, 11, 5));
+        // 제휴사별 후불 = 그 제휴사 후불 요금제의 최신 수집일 (선불 수집일 11/5 는 보지 않음)
+        assertThat(lastmod.get("/postpaid/mv")).isEqualTo(LocalDate.of(2026, 11, 8));
         assertThat(lastmod.get("/internet")).isNull();
         // 막 등장했어요 = 가장 최근 게시일 (테스트 요금제는 게시 시각이 없어 null)
         assertThat(lastmod.get("/new")).isNull();

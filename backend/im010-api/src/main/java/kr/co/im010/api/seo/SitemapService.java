@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
@@ -25,7 +27,7 @@ import kr.co.im010.core.row.PlanRow;
 
 /**
  * sitemap.xml (https://www.sitemaps.org/protocol.html) — 요청할 때마다 DB 기준으로 만든다 (게시 · 판매 종료 즉시 반영).
- * 담는 주소: 메인 · 서비스 랜딩(/postpaid · /prepaid · /internet) · FAQ · 알뜰AI 목록 · 노출 카테고리 · 고객에게 보이는 글 · 게시 중 요금제(후불 · 선불)
+ * 담는 주소: 메인 · 서비스 랜딩(/postpaid · /prepaid · /internet) · 제휴사별 후불(/postpaid/&lt;코드&gt;) · FAQ · 알뜰AI 목록 · 노출 카테고리 · 고객에게 보이는 글 · 게시 중 요금제(후불 · 선불)
  * + 최근 {@value #ENDED_KEEP_DAYS}일 안에 판매 종료된 요금제(lastmod = 종료일) — 검색엔진이 다시 방문해 410 을 빨리 확인하게.
  * 숨김 · 게시 전 요금제와 게시 전 글은 넣지 않는다. 주소 모양은 프런트 미리 렌더링(frontend/web/scripts/prerender.mjs)의 canonical 과 같다.
  */
@@ -85,6 +87,9 @@ public class SitemapService {
         // /weekly 는 후불 · 선불 요금제에서 고르므로 요금제 최신 수집일 (예전 /find 는 /postpaid 로 합쳐 뺐다)
         urls.add(new Url("/weekly", latestPlan));
         urls.add(new Url("/postpaid", latest(postpaid)));
+        // 제휴사별 후불 페이지 (/postpaid/<제휴사 코드>, "im010 <제휴사> 요금제") — 게시 중 후불 요금제가 있는 제휴사만, 코드 순
+        postpaid.stream().collect(Collectors.groupingBy(PlanRow::partnerCode, TreeMap::new, Collectors.toList()))
+                .forEach((code, own) -> urls.add(new Url("/postpaid/" + encode(code), latest(own))));
         urls.add(new Url("/prepaid", latest(prepaid)));
         urls.add(new Url("/internet", null));
         // 막 등장했어요 — 새 요금제 · 가격 인하는 모두 버전 게시로 생기므로 가장 최근 게시일
