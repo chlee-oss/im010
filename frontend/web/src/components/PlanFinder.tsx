@@ -21,18 +21,16 @@ const PAGE = 12
  *   2줄: 조건 버튼 (누르면 그 조건 칩이 열리는 작은 창 · 모바일은 아래에서 올라오는 시트) + 전체 초기화
  *   결과: 개수 · 고른 조건 태그 · 보기(제휴사별/목록) · 정렬 → 이 조건 최저가 한 줄 → 카드
  */
-/** heading: 섹션 제목을 바꿀 때 (/postpaid 는 큰 제목과 겹치지 않게 "조건 고르기") */
-export function PlanFinder({ heading }: { heading?: string } = {}) {
+/**
+ * heading: 섹션 제목을 바꿀 때 (/postpaid 는 큰 제목과 겹치지 않게 "조건 고르기")
+ * partner: 처음에 고를 제휴사 (제휴사별 페이지 /postpaid/<코드>). 바뀌면 부모가 key 로 새로 그린다 (조건 초기화)
+ */
+export function PlanFinder({ heading, partner }: { heading?: string; partner?: string } = {}) {
   const partners = usePartners()
   const { data, loading, error } = useApi((signal) => api.plans('POSTPAID', undefined, signal), [])
   const all = useMemo(() => data ?? [], [data])
 
-  const [partnerSel, setPartnerSel] = useState<string[]>(() => {
-    // 헤더 드롭다운에서 브랜드를 고르고 들어온 경우
-    const picked = sessionStorage.getItem('im010.partnerTab')
-    sessionStorage.removeItem('im010.partnerTab')
-    return picked && picked !== 'all' ? [picked] : []
-  })
+  const [partnerSel, setPartnerSel] = useState<string[]>(() => (partner ? [partner] : []))
   const [sel, setSel] = useState<Selection>({})
   const [open, setOpen] = useState<string | null>(null) // 열린 조건 창: 그룹 key 또는 'all'(모바일 전체 조건)
   const [view, setView] = useState<'group' | 'list'>('group')

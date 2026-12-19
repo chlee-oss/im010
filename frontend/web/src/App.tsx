@@ -29,6 +29,8 @@ export default function App() {
             {/* 예전 "내가 찾는 요금제를 직접 찾아요" (2026-11 조건으로 찾고, 제휴사별로 비교해요로 합침) */}
             <Route path="/find" element={<Navigate to="/postpaid" replace />} />
             <Route path="/postpaid" element={<ServiceLandingPage key="postpaid" service="postpaid" />} />
+            {/* 제휴사별 후불 페이지 (/postpaid/<제휴사 코드>) — 같은 화면, 그 제휴사만 고른 상태 */}
+            <Route path="/postpaid/:partner" element={<ServiceLandingPage key="postpaid" service="postpaid" />} />
             <Route path="/prepaid" element={<ServiceLandingPage key="prepaid" service="prepaid" />} />
             <Route path="/internet" element={<ServiceLandingPage key="internet" service="internet" />} />
             <Route path="/new" element={<ServiceLandingPage key="new" service="new" />} />
