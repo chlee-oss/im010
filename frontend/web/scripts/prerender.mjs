@@ -11,6 +11,8 @@
 // 결과 (nginx deploy/nginx/im010.conf 와 짝):
 //   index.html                     메인
 //   faq/ · ai/ · ai/<카테고리>/ · terms/<service|privacy>/ · out/(noindex)   각 index.html
+//   weekly/ · postpaid/ · prepaid/ · internet/ · new/   서비스별 랜딩 각 index.html
+//   postpaid/<제휴사 코드>/index.html   제휴사별 후불 요금제 (im010 <제휴사> 요금제)
 //   plans/<id>/index.html          게시 중 요금제
 //   _gone/plans/<id>/index.html    판매 종료 요금제 → nginx 가 410 으로 내려준다 (noindex)
 //   ai/posts/<id>/index.html       알뜰AI 글 (주소의 slug 부분은 nginx 가 무시, canonical 은 정식 slug)
@@ -217,6 +219,11 @@ const SERVICES = {
 // 메인 · 서비스 페이지 메뉴 (화면과 같은 4개, 알뜰AI 없음). 위아래 공통 메뉴에는 알뜰AI 를 따로 붙인다 (화면 헤더 · 푸터처럼)
 const SERVICE_LINKS = SERVICE_MENU.map((s) => `<a href="${s.path}">${esc(s.label)}</a>`).join(' · ')
 const SITE_LINKS = `${SERVICE_LINKS} · <a href="/ai">알뜰AI</a>`
+// 제휴사별 후불 페이지 문구 — 화면 쪽 src/pages/ServiceLandingPage.tsx (partnerTitle · partnerLead) 와 맞춘다
+const partnerTitle = (name, count) => `im010 ${name} 요금제 - 후불 ${count.toLocaleString('ko-KR')}개 한눈에`
+const partnerLead = (name) => `im010과 함께 하는 ${name} 알뜰폰 요금제를 조건으로 찾고 비교해 보세요.`
+const partnerLinks = (partners) =>
+  rotateByDay(partners).map((p) => `<a href="/postpaid/${encodeURIComponent(p.code)}">${esc(p.name)} 요금제</a>`).join(' · ')
 
 function layout(main, categories = []) {
   const cats = categories.map((c) => `<a href="/ai/${esc(c.slug)}">${esc(c.name)}</a>`).join(' · ')
@@ -432,12 +439,38 @@ const pageMeta = (key, auto, vars = {}) => {
   servicePage(
     'postpaid',
     '입점 제휴사 후불 알뜰폰 요금제를 통신망 · 데이터 · QoS · 음성 · 할인기간 · 월 요금 조건으로 찾고 비교해 보세요.',
-    data.postpaid.length ? `<h2 id="partners">제휴사별 후불 요금제 (${n(data.postpaid)}개)</h2><ul>${data.postpaid.map(planItem).join('')}</ul>` : '<p>게시 중인 후불 요금제가 없어요.</p>',
+    (data.partners.length ? `<nav aria-label="제휴사별 요금제">${partnerLinks(data.partners)}</nav>\n  ` : '') +
+      (data.postpaid.length ? `<h2 id="partners">제휴사별 후불 요금제 (${n(data.postpaid)}개)</h2><ul>${data.postpaid.map(planItem).join('')}</ul>` : '<p>게시 중인 후불 요금제가 없어요.</p>'),
     data.postpaid.length
       ? `${postpaidPartners}개 제휴사 후불 알뜰폰 요금제 ${n(data.postpaid)}개를 월 요금 · 데이터 · 통신망별로 비교해 보세요.`
       : '제휴사 후불 알뜰폰 요금제를 월 요금 · 데이터 · 통신망별로 비교해 보세요.',
     { count: n(data.postpaid), partners: postpaidPartners },
   )
+  // 제휴사별 후불 페이지 (/postpaid/<제휴사 코드>) — "im010 위너스텔" 같은 제휴사 이름 검색용. 화면 쪽: ServiceLandingPage (partner)
+  for (const pt of rotateByDay(data.partners)) {
+    const own = data.postpaid.filter((p) => p.partnerCode === pt.code)
+    const path = `/postpaid/${encodeURIComponent(pt.code)}`
+    const h1 = `im010 ${pt.name} 요금제`
+    const main = `
+<section class="pre-page"><div class="wrap">
+  <nav class="breadcrumb" aria-label="현재 위치"><a href="/">홈</a> › <a href="/postpaid">${esc(SERVICES.postpaid.h1)}</a> › ${esc(pt.name)}</nav>
+  <h1>${esc(h1)}</h1>
+  <p>${esc(partnerLead(pt.name))}</p>
+  <nav aria-label="제휴사별 요금제">${partnerLinks(data.partners)}</nav>
+  ${own.length ? `<h2 id="partners">${esc(pt.name)} 후불 요금제 (${n(own)}개)</h2><ul>${own.map(planItem).join('')}</ul>` : `<p>게시 중인 ${esc(pt.name)} 후불 요금제가 없어요.</p>`}
+  <p><a href="/postpaid">전체 제휴사 요금제 비교</a> · <a href="/prepaid">선불요금제</a></p>
+</div></section>`
+    files.push([
+      `${path.slice(1)}/index.html`,
+      page({
+        path,
+        title: partnerTitle(pt.name, own.length),
+        description: partnerLead(pt.name),
+        body: layout(main, categories),
+        jsonLd: [breadcrumbLd([['홈', '/'], [SERVICES.postpaid.h1, '/postpaid'], [pt.name, path]])],
+      }),
+    ])
+  }
   servicePage(
     'prepaid',
     '약정 없이 쓰는 선불폰(선불 알뜰폰) 요금제를 선불요금 · 선불충전 금액 · 사용 기간 · 데이터별로 비교해 보세요. 선불충전은 im010과 함께 하는 thepay · 010pay에서 할 수 있어요.',

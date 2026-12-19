@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { api } from '../api/client'
+import { usePartners } from '../lib/partners'
+import { useApi } from '../lib/useApi'
+import NotFoundPage from './NotFoundPage'
 import { MenuLabel } from '../components/MenuLabel'
 import { InternetBanner, InternetProducts } from '../components/Internet'
 import { NewPlans } from '../components/NewPlans'
@@ -56,10 +60,31 @@ const SERVICE_PAGES: Record<ServiceKey, { path: string; title: string; h1: strin
   },
 }
 
+/** 제휴사별 후불 페이지 문구 — 미리 렌더링(scripts/prerender.mjs partnerTitle · partnerLead)과 맞춘다 */
+const partnerTitle = (name: string, count: number) => `im010 ${name} 요금제 - 후불 ${count.toLocaleString('ko-KR')}개 한눈에`
+const partnerLead = (name: string) => `im010과 함께 하는 ${name} 알뜰폰 요금제를 조건으로 찾고 비교해 보세요.`
+
 export default function ServiceLandingPage({ service }: { service: ServiceKey }) {
-  const page = SERVICE_PAGES[service]
-  // /new 는 아직 검색엔진설정(ST-08) 페이지별 키가 없어 정해진 제목을 그대로 쓴다
-  usePageTitle(page.title, { raw: true, page: service === 'new' ? undefined : service })
+  // 제휴사별 후불 페이지 /postpaid/<제휴사 코드> — 같은 화면, 그 제휴사만 고른 상태로 연다
+  const { partner: partnerCode } = useParams()
+  const partners = usePartners()
+  const partner = partnerCode ? partners.get(partnerCode) : undefined
+  const postpaid = useApi((signal) => (partnerCode ? api.plans('POSTPAID', undefined, signal) : Promise.resolve(null)), [partnerCode])
+  const partnerCount = partner && postpaid.data ? postpaid.data.filter((p) => p.partnerCode === partner.code).length : null
+
+  // 헤더 요금제 메뉴를 누를 때마다 새 값(state.pick) — 같은 주소여도 찾기 영역을 새로 그려 조건을 초기화한다
+  const pick = (useLocation().state as { pick?: number } | null)?.pick ?? 0
+
+  const base = SERVICE_PAGES[service]
+  const page = partner
+    ? { ...base, path: `/postpaid/${partner.code}`, title: partnerTitle(partner.name, partnerCount ?? 0), h1: `im010 ${partner.name} 요금제`, lead: partnerLead(partner.name) }
+    : base
+  // /new 는 아직 검색엔진설정(ST-08) 페이지별 키가 없어 정해진 제목을 그대로 쓴다.
+  // 제휴사 페이지는 요금제 개수를 받기 전에는 미리 렌더링한 제목을 그대로 둔다 (null)
+  usePageTitle(partnerCode ? (partner && partnerCount != null ? page.title : null) : page.title, {
+    raw: true,
+    page: service === 'new' || partnerCode ? undefined : service,
+  })
 
   // /postpaid#partners 처럼 섹션 주소로 들어오면 그 섹션으로 (메인과 같은 방식)
   useHashScroll()
@@ -76,12 +101,22 @@ export default function ServiceLandingPage({ service }: { service: ServiceKey })
   useEndFade(tabsRef, service)
   useSwipeHint(tabsRef)
 
+  // 없는 제휴사 코드 (제휴사 목록을 받은 뒤에만 판단)
+  if (partnerCode && partners.size > 0 && !partner) return <NotFoundPage />
+
   return (
     <>
       <section className="service-hero">
         <div className="wrap">
           <nav className="breadcrumb" aria-label="현재 위치">
-            <Link to="/">홈</Link> › {page.h1}
+            <Link to="/">홈</Link> ›{' '}
+            {partnerCode ? (
+              <>
+                <Link to="/postpaid">{base.h1}</Link> › {partner?.name}
+              </>
+            ) : (
+              page.h1
+            )}
           </nav>
           <h1>{page.h1}</h1>
           <p>{page.lead}</p>
@@ -101,7 +136,7 @@ export default function ServiceLandingPage({ service }: { service: ServiceKey })
         </div>
       </div>
       {service === 'weekly' && <WeeklyTabs heading="이번 주 추천 기준" />}
-      {service === 'postpaid' && <PlanFinder heading="조건 고르기" />}
+      {service === 'postpaid' && <PlanFinder key={`${partnerCode ?? ''}-${pick}`} heading="조건 고르기" partner={partnerCode} />}
       {service === 'prepaid' && <PrepaidPlans />}
       {service === 'new' && <NewPlans />}
       {service === 'internet' && (

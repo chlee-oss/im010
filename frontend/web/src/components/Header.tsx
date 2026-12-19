@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Fragment, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApi } from '../lib/useApi'
 import { usePartners } from '../lib/partners'
@@ -17,12 +17,24 @@ const SECTIONS = [
   { href: '/#analysis', label: '요금제분석' },
 ]
 
+/** 제휴사별 후불 페이지 주소 (검색용 고유 주소 — 미리 렌더링 postpaid/<코드>/) */
+const partnerPath = (code: string) => `/postpaid/${encodeURIComponent(code)}#partners`
+
 export default function Header() {
   const [open, setOpen] = useState(false)
   const partners = usePartners()
   const toast = useToast()
   const aiOn = useLocation().pathname.startsWith('/ai')
   const aiCategories = useApi((signal) => api.aiCategories(signal), [])
+  const navigate = useNavigate()
+  // 요금제 드롭다운: 같은 페이지(/postpaid…) 안에서 눌러도 조건을 초기화하고 그 제휴사로 바뀌게,
+  // 누를 때마다 새 값(state.pick)을 실어 화면 안에서 옮긴다 (ServiceLandingPage 가 이 값으로 찾기 영역을 새로 그린다)
+  const pick = (to: string) => (e: React.MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return // 새 탭 열기 등은 브라우저에 맡김
+    e.preventDefault()
+    setOpen(false)
+    navigate(to, { state: { pick: Date.now() } })
+  }
   const pending = (e: React.MouseEvent) => {
     e.preventDefault()
     toast('이벤트 페이지는 준비 중이에요')
@@ -44,9 +56,11 @@ export default function Header() {
               </a>
               {s.dropdown && (
                 <div className="dropdown">
-                  <a href="/postpaid#partners">전체 비교</a>
+                  <a href="/postpaid#partners" onClick={pick('/postpaid#partners')}>
+                    전체 비교
+                  </a>
                   {[...partners.values()].map((p) => (
-                    <a key={p.code} href="/postpaid#partners" onClick={() => sessionStorage.setItem('im010.partnerTab', p.code)}>
+                    <a key={p.code} href={partnerPath(p.code)} onClick={pick(partnerPath(p.code))}>
                       {p.name}
                     </a>
                   ))}
@@ -93,9 +107,15 @@ export default function Header() {
       {open && (
         <nav className="mobile-nav" id="mobileNav" aria-label="모바일 메뉴" onClick={() => setOpen(false)}>
           {SECTIONS.map((s) => (
-            <a key={s.href} href={s.href}>
-              {s.label === '요금제' ? '요금제 전체 비교' : s.label}
-            </a>
+            <Fragment key={s.href}>
+              <a href={s.href}>{s.label === '요금제' ? '요금제 전체 비교' : s.label}</a>
+              {s.dropdown &&
+                [...partners.values()].map((p) => (
+                  <a key={p.code} className="sub" href={partnerPath(p.code)} onClick={pick(partnerPath(p.code))}>
+                    {p.name}
+                  </a>
+                ))}
+            </Fragment>
           ))}
           <Link to="/ai">알뜰AI</Link>
           {(aiCategories.data ?? []).map((c) => (
