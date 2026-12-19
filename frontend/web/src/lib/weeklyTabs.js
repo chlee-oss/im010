@@ -4,6 +4,7 @@
 // 공통: 게시 중 요금제에서 제휴사마다 1개. 제휴사 순서는 랜덤.
 //       제휴사 안에서는 탭의 우선순위(rank, 앞 항목이 먼저) → 월 요금이 낮은 것 → 번호가 작은 것.
 //       선불은어때만 제휴사 안에서도 랜덤. 고를 요금제가 없는 탭은 숨긴다.
+//       fallback 이 있는 탭은 ok 로 하나도 못 고르면 fallback 조건으로 한 번 더 고른다.
 // "1만원대" = 10,000원 이상 20,000원 미만, "2만원대" = 20,000원 이상 30,000원 미만 …
 
 /** QoS 문구 → Mbps ("5Mbps" → 5, "400Kbps" → 0.4, 없으면 null) */
@@ -19,18 +20,23 @@ const qos = (p) => qosMbps(p.qos) ?? 0
 const unlimitedCall = (p) => /무제한|기본\s*제공/.test(p.voice ?? '')
 /** 만원대: 1만원대 → 1, 2만원대 → 2 (1만원 미만은 0) */
 const manwon = (p) => Math.floor((p.monthlyPrice ?? 0) / 10000)
+/** 영상많이 공통: 할인 1~9개월 · 월 요금(할인 적용) 20,000원 이하 */
+const videoBase = (p) =>
+  p.discountMonths != null && p.discountMonths > 0 && p.discountMonths < 10 && p.monthlyPrice != null && p.monthlyPrice <= 20000
 
 export const WEEKLY_TABS = [
   {
     key: 'video',
     label: '영상많이',
     icon: '▶️',
-    desc: '데이터를 다 써도 빠른 속도로 계속 쓰는 후불 요금제, 제휴사마다 하나씩 골랐어요',
+    desc: '빠른 데이터를 다 써도 끊김 없이 영상을 볼 수 있어요. 제휴사별로 후불 요금제에서 하나씩 픽했어요.',
     type: 'POSTPAID',
-    // 할인 8개월 미만(할인 없는 요금제 포함) · 소진 후 3Mbps 이상 · 1만원대 ~ 2만원대
-    ok: (p) => (p.discountMonths == null || p.discountMonths < 8) && qos(p) >= 3 && [1, 2].includes(manwon(p)),
-    // 5G 우선 → QoS 5Mbps 우선 → 1만원대 우선
-    rank: (p) => [is5G(p) ? 0 : 1, qos(p) >= 5 ? 0 : 1, manwon(p) === 1 ? 0 : 1],
+    // 할인 있음 · 10개월 미만(할인 없음 · 평생할인 제외) · 소진 후 5Mbps 이상 · 월 20,000원 이하
+    ok: (p) => videoBase(p) && qos(p) >= 5,
+    // 위 조건에 맞는 요금제가 어느 제휴사에도 없으면 소진 후 3Mbps 이상으로 낮춰 다시 고른다
+    fallback: (p) => videoBase(p) && qos(p) >= 3,
+    // 5G 우선 → 가격 낮은 순
+    rank: (p) => [is5G(p) ? 0 : 1],
   },
   {
     key: 'long',
@@ -102,8 +108,12 @@ export function pickTab(tab, plans, random = Math.random) {
 
 /** 모든 탭 (요금제가 없는 탭은 뺀다) */
 export function pickWeeklyTabs(plans, random = Math.random) {
-  return WEEKLY_TABS.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon, desc: tab.desc, plans: pickTab(tab, plans, random) }))
-    .filter((t) => t.plans.length > 0)
+  return WEEKLY_TABS.map((tab) => {
+    let picked = pickTab(tab, plans, random)
+    // 대체 규칙: 어느 제휴사에도 맞는 요금제가 없을 때만 (fallback 이 있는 탭)
+    if (picked.length === 0 && tab.fallback) picked = pickTab({ ...tab, ok: tab.fallback }, plans, random)
+    return { key: tab.key, label: tab.label, icon: tab.icon, desc: tab.desc, plans: picked }
+  }).filter((t) => t.plans.length > 0)
 }
 
 /** 카드 큰 글씨: "데이터 7GB" + QoS "1Mbps" → "7GB+1Mbps" */
