@@ -1,0 +1,11 @@
+# /etc/systemd/system/im010-seccheck-daily.service — 하루 한 번: 특수 권한 파일 · 보안 업데이트 · 임시 허용 규칙 + "정상 동작 중" 알림
+[Unit]
+Description=im010 보안 점검 일일 항목 · 동작 확인 알림
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/im010-sec/im010-seccheck.sh daily
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=15min

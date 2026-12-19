@@ -93,4 +93,9 @@ echo "== 5. 확인"
 ss -tln | awk 'NR>1{print $4}' | grep -E ':(8080|8081)$'
 curl -s -o /dev/null -w "   www /api/partners → %{http_code}\n" --resolve www.im010.co.kr:443:127.0.0.1 https://www.im010.co.kr/api/partners
 systemctl --no-pager --lines=0 status im010-api im010-admin im010-batch | grep -E '●|Active'
+
+# 보안 점검(deploy/security)이 설치돼 있으면, 배포로 바뀐 서비스 파일 · 설정 지문을 정상으로 다시 잡는다 (카카오워크에 "기준선 갱신" 알림)
+if [[ -x /opt/im010-sec/im010-seccheck.sh ]]; then
+    /opt/im010-sec/im010-seccheck.sh baseline "deploy-app $(cut -c1-7 "$REL/REVISION" 2>/dev/null)" units config exe || true
+fi
 echo "완료 — 되돌리기: $BACKUP 의 파일을 제자리에 복사하고 systemctl restart im010-<모듈> (DB 마이그레이션은 되돌려지지 않음)"

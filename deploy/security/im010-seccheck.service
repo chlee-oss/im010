@@ -1,0 +1,11 @@
+# /etc/systemd/system/im010-seccheck.service — 보안 점검 (10분마다 im010-seccheck.timer 가 실행)
+[Unit]
+Description=im010 보안 점검 (포트 · 프로세스 · 계정 · 방화벽 · 설정 · SSH 로그인)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/im010-sec/im010-seccheck.sh check
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=5min

@@ -1,0 +1,11 @@
+# /etc/systemd/system/im010-seccheck-daily.timer — 매일 09:00
+[Unit]
+Description=im010 보안 점검 일일 09:00
+
+[Timer]
+OnCalendar=*-*-* 09:00:00
+Persistent=true
+Unit=im010-seccheck-daily.service
+
+[Install]
+WantedBy=timers.target
