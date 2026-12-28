@@ -2,16 +2,21 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { PlanSummary } from '../api/types'
-import { BANNER_ART, type BannerKey } from '../lib/bannerArt'
+import gongFront from '../assets/mascot/gong-front.webp'
+import gongThink from '../assets/mascot/gong-think.webp'
+import gongWow from '../assets/mascot/gong-wow.webp'
+import yangFront from '../assets/mascot/yang-front.webp'
+import yangHi from '../assets/mascot/yang-hi.webp'
+import yangWink from '../assets/mascot/yang-wink.webp'
 import { won } from '../lib/format'
 import { CHANGE_DAYS, recentChanges } from '../lib/planChanges'
+import { seasonCopy } from '../lib/season'
 import { useApi } from '../lib/useApi'
-import { pickWeeklyTabs } from '../lib/weeklyTabs'
 import Icon from './Icon'
 
 /**
- * 메인 마스터 배너 5장 (목업 R2 · 배너 2안 "판 대신 그림" 확정, 2026-12-06).
- * 왼쪽 글(칩 · 제목 · 설명 · 바로가기), 오른쪽 상징 그림. 숫자는 모두 운영 데이터로 계산한다.
+ * 메인 마스터 배너 5장 (2027 새해 시안: 공일이 · 양공이).
+ * 왼쪽 글(칩 · 제목 · 설명 · 바로가기), 오른쪽 캐릭터. 문구는 날짜에 따라 바뀌고(lib/season), 숫자는 모두 운영 데이터로 계산한다.
  * 6초마다 넘어가고, 마우스 · 키보드 초점이 배너 위에 있거나 동작 줄이기 설정이면 멈춘다.
  * 넘기기: 좌우 끝 화살표 · 손가락 밀기(scroll-snap) · 키보드 좌우 키.
  * 제목은 화면 폭에 맞춰 글자를 줄여 세 줄을 넘지 않게 하고, 다섯 장을 같은 크기로 맞춘다.
@@ -19,6 +24,20 @@ import Icon from './Icon'
 const AUTO_MS = 6000
 const MAX_LINES = 3
 const MIN_FONT = 18
+
+type BannerKey = 'season' | 'change' | 'pre' | 'inet' | 'news'
+
+/** 첫 장(두 친구 함께)을 뺀 배너의 캐릭터 그림 */
+const SOLO: Record<Exclude<BannerKey, 'season'>, string> = { change: gongWow, pre: yangWink, inet: yangHi, news: gongThink }
+
+/** 제목 두 줄 */
+const two = (a: string, b: string) => (
+  <>
+    {a}
+    <br />
+    {b}
+  </>
+)
 
 interface Slide {
   key: BannerKey
@@ -40,12 +59,6 @@ function avg24(p: PlanSummary): number {
   return (price * n + after * (24 - n)) / 24
 }
 
-/** 올해 12월 31일까지 남은 날 (오늘 0시 기준) */
-function daysLeft(now = new Date()): number {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  return Math.round((new Date(now.getFullYear(), 11, 31).getTime() - today.getTime()) / 864e5)
-}
-
 const minOf = (xs: number[]): number | null => {
   const ok = xs.filter((x) => Number.isFinite(x))
   return ok.length ? Math.min(...ok) : null
@@ -61,34 +74,20 @@ function useSlides(): Slide[] {
     const post = postpaid.data ?? []
     const pre = prepaid.data ?? []
     const all = [...post, ...pre]
-    const weeklyMin = minOf(
-      pickWeeklyTabs(all)
-        .flatMap((t) => t.plans)
-        .filter((p) => p.planType === 'POSTPAID')
-        .map((p) => p.monthlyPrice ?? Infinity),
-    )
     const { fresh, dropped } = recentChanges(all, now)
     const freshPartners = new Set(fresh.map((p) => p.partnerCode)).size
     const preMin = minOf(pre.map(avg24))
     const inetMin = minOf((internet.data ?? []).map((x) => x.monthlyPrice))
     const loaded = postpaid.data != null && prepaid.data != null
+    const copy = seasonCopy(now)
 
     return [
       {
         key: 'season',
-        name: '크리스마스 특가',
-        chip: `크리스마스 특가 · ${now.getFullYear()}년 D-${daysLeft(now)}`,
-        title: (
-          <>
-            크리스마스엔
-            <br />
-            통신비도 <mark>가볍게.</mark>
-          </>
-        ),
-        lead:
-          weeklyMin != null
-            ? `금주의 요금에서 제휴사마다 골라 둔 요금제, 할인 기간 월 ${won(Math.round(weeklyMin))}원부터 있어요.`
-            : '금주의 요금에서 제휴사마다 골라 둔 요금제를 확인해 보세요.',
+        name: copy.chip,
+        chip: copy.chip,
+        title: two(...copy.title),
+        lead: copy.lead,
         to: '/weekly',
         cta: '금주의 요금 보기',
       },
@@ -96,19 +95,7 @@ function useSlides(): Slide[] {
         key: 'change',
         name: '금주의 알뜰폰 변화',
         chip: '금주의 알뜰폰 변화',
-        title:
-          loaded && fresh.length === 0 ? (
-            <>
-              이번 주에는
-              <br />
-              새 요금제가 없어요
-            </>
-          ) : (
-            <>
-              크리스마스 앞둔 이번 주,
-              <br />새 요금제{loaded ? ` ${fresh.length}개` : ''}
-            </>
-          ),
+        title: !loaded || fresh.length === 0 ? two(...copy.changeNone) : two(copy.changeSome, `새 요금제 ${fresh.length}개`),
         lead: loaded
           ? fresh.length
             ? `최근 ${CHANGE_DAYS}일 동안 ${freshPartners}개 제휴사에서 새 요금제가 올라왔고, 월 요금이 내린 요금제는 ${dropped.length}개예요.`
@@ -119,16 +106,10 @@ function useSlides(): Slide[] {
       },
       {
         key: 'pre',
-        name: '선불폰 특가 알림',
-        chip: '선불폰 특가 알림',
-        title: (
-          <>
-            연말 선물폰엔 선불폰,
-            <br />
-            {preMin != null ? `${won(Math.round(preMin))}원부터` : '약정 없이 가볍게'}
-          </>
-        ),
-        lead: `아이 첫 폰 · 부모님 세컨드 폰처럼 약정 없이 주기 좋은 선불 요금제${pre.length ? ` ${pre.length}개` : ''}를 30일 기준으로 바꿔서 나란히 비교해요.`,
+        name: '선불폰 알림',
+        chip: '선불폰 알림',
+        title: two(copy.preTitle, preMin != null ? `30일 ${won(Math.round(preMin))}원부터` : '30일 기준으로 비교해요'),
+        lead: `약정 없이 쓰기 좋은 선불 요금제${pre.length ? ` ${pre.length}개` : ''}를 30일 기준으로 바꿔서 나란히 비교해요.`,
         to: '/prepaid',
         cta: '선불 요금제 보기',
       },
@@ -136,15 +117,7 @@ function useSlides(): Slide[] {
         key: 'inet',
         name: '인터넷은 여기에',
         chip: '인터넷은 여기에',
-        title: (
-          <>
-            집콕엔 빠른 인터넷,
-            <br />
-            {inetMin != null ? `월 ${won(inetMin)}원부터` : '같은 기준으로 비교'}
-            <br />
-            <mark>할인은 더더더</mark>
-          </>
-        ),
+        title: two(copy.inetTitle, inetMin != null ? `월 ${won(inetMin)}원부터` : '한자리에서 비교해요'),
         lead: `통신사 인터넷${internet.data ? ` ${internet.data.length}개` : ''} 상품을 같은 기준으로 모았어요. 결합 · 사은품 조건은 상품마다 확인해 보세요.`,
         to: '/internet',
         cta: '인터넷 상품 비교하기',
@@ -153,14 +126,8 @@ function useSlides(): Slide[] {
         key: 'news',
         name: '알뜰폰가의 새소식',
         chip: '알뜰폰가의 새소식',
-        title: (
-          <>
-            연말에 읽기 좋은
-            <br />
-            알뜰AI 통신 소식
-          </>
-        ),
-        lead: '새해 요금제를 바꾸기 전에, 고르는 법과 통신비 줄이는 순서를 쉽게 정리해 뒀어요.',
+        title: two(...copy.newsTitle),
+        lead: '요금제를 바꾸기 전에, 고르는 법과 통신비 줄이는 순서를 쉽게 정리해 뒀어요.',
         to: '/ai',
         cta: '알뜰AI 글 보기',
       },
@@ -300,31 +267,33 @@ export function MasterBanner() {
             aria-hidden={i !== index}
             inert={i !== index}
           >
-            <div className="lights" aria-hidden="true">
-              {Array.from({ length: 22 }, (_, k) => (
-                <i key={k} />
-              ))}
-            </div>
             {s.key === 'season' && (
-              <svg className="ribbon" viewBox="0 0 34 48" aria-hidden="true">
-                <path d="M0 0h34v48l-17-10L0 48z" fill="#E5383B" />
-                <path d="M0 0h34v6H0z" fill="#B3262A" />
+              <svg className="hill" viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 70Q200 10 420 60T820 50T1200 40V130H0z" fill="#3E6FD0" />
+                <path d="M0 100Q300 45 620 88T1200 72V130H0z" fill="#143C8F" />
               </svg>
             )}
             <div className="wrap">
-              <div>
-                <span className="chip2">
-                  <Icon name="ac_unit" />
-                  {s.chip}
-                </span>
+              <div className="tx">
+                <span className="chip2">{s.chip}</span>
                 <h2>{s.title}</h2>
                 <p className="lead">{s.lead}</p>
                 <Link className="cta2" to={s.to}>
                   {s.cta} <Icon name="arrow_forward" />
                 </Link>
               </div>
-              <div className="art" aria-hidden="true">
-                <svg viewBox="0 0 150 100" dangerouslySetInnerHTML={{ __html: BANNER_ART[s.key] }} />
+              <div className={s.key === 'season' ? 'art duo' : 'art'} aria-hidden="true">
+                {s.key === 'season' ? (
+                  <>
+                    <span className="sun" />
+                    <img className="yang" src={yangFront} alt="" />
+                    <img className="gong" src={gongFront} alt="" />
+                    <span className="nm ny">양공이</span>
+                    <span className="nm ng">공일이</span>
+                  </>
+                ) : (
+                  <img src={SOLO[s.key]} alt="" loading="lazy" />
+                )}
               </div>
             </div>
           </article>
