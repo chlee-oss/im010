@@ -1,13 +1,18 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import gongThink from '../assets/mascot/gong-think.webp'
+import gongWow from '../assets/mascot/gong-wow.webp'
+import yangHi from '../assets/mascot/yang-hi.webp'
+import yangThink from '../assets/mascot/yang-think.webp'
 import { dotDate } from '../lib/format'
 import { usePartners } from '../lib/partners'
+import { seasonCopy } from '../lib/season'
 import { useApi } from '../lib/useApi'
 import Icon from './Icon'
 
 /**
- * 메인 리뉴얼 R2(연말) 조각: 바로가기 카드 · 연말 점검 띠 · 제휴사 띠.
+ * 메인 리뉴얼 R2 조각: 바로가기 카드 · 통신비 점검 띠 · 두 친구 소개 · 제휴사 띠.
  * 같은 목록 요청은 api 에서 30초 동안 나눠 쓴다 (배너 · 금주의 요금과 같은 요청).
  */
 
@@ -59,13 +64,10 @@ export function QuickCards() {
   )
 }
 
-/** 연말 점검 띠: 12월 31일까지 남은 날 + 점검 세 가지 */
-export function YearEndCheck() {
+/** 통신비 점검 띠: 점검 세 가지 (제목은 시즌에 따라 — lib/season) */
+export function BillCheck() {
   const { postpaid, internet } = usePlanCounts()
-  const [now] = useState(() => new Date())
-  const y = now.getFullYear()
-  const today = new Date(y, now.getMonth(), now.getDate())
-  const left = Math.round((new Date(y, 11, 31).getTime() - today.getTime()) / 864e5)
+  const [title] = useState(() => seasonCopy(new Date()).checkTitle)
   // 할인이 끝나면 요금이 오르는 후불 요금제 수
   const rise = (postpaid ?? []).filter(
     (p) => p.discountMonths && p.discountMonths < 24 && p.priceAfterDiscount != null && p.monthlyPrice != null && p.priceAfterDiscount > p.monthlyPrice,
@@ -93,28 +95,66 @@ export function YearEndCheck() {
     },
   ]
   return (
-    <section className="wrap yearend" aria-labelledby="yeTitle">
-      <div className="ye">
-        <div className="dday">
-          <h3 id="yeTitle">올해가 가기 전에, 통신비 세 가지만 점검해요</h3>
-          <span className="n">{left > 0 ? `D-${left}` : 'D-DAY'}</span>
-          <p>
-            {y}년 12월 31일까지 {left}일 남았어요. 새해 첫 달 요금부터 가볍게 시작하려면 지금이 좋아요.
-          </p>
+    <section className="bill" aria-labelledby="billTitle">
+      <div className="wrap">
+        <div className="bill-head">
+          <h2 id="billTitle">
+            {title[0]}
+            <br />
+            {title[1]}
+          </h2>
+          <p>공일이와 양공이가 함께 챙겨 드릴게요.</p>
           <Link to="/ai">알뜰AI 통신비 절약 글 보기 →</Link>
+          <img className="yang" src={yangThink} alt="" loading="lazy" />
+          <img className="gong" src={gongThink} alt="" loading="lazy" />
         </div>
-        <div className="ye-list">
+        <div className="bill-list">
           {items.map((it) => (
-            <Link key={it.title} className="ye-item" to={it.to}>
+            <Link key={it.title} className="bill-item" to={it.to}>
               <span className="ck">
                 <Icon name="check" />
               </span>
-              <b>{it.title}</b>
-              <p>{it.body}</p>
+              <span>
+                <b>{it.title}</b>
+                <span className="d">{it.body}</span>
+              </span>
               <span className="go">{it.go} →</span>
             </Link>
           ))}
         </div>
+      </div>
+    </section>
+  )
+}
+
+const FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61597403531022'
+
+/** im010 홍보대사 공일이와 친구 양공이 소개 + im010 페이스북 */
+export function Friends() {
+  const [yang] = useState(() => seasonCopy(new Date()).yang)
+  return (
+    <section className="friends" aria-labelledby="friendsTitle">
+      <div className="wrap">
+        <h2 id="friendsTitle">im010을 소개하는 두 친구</h2>
+        <div className="friend-list">
+          <div className="friend">
+            <img src={gongWow} alt="파란 안경을 쓴 흰 로봇 공일이" loading="lazy" />
+            <div>
+              <b>공일이</b>
+              <p>im010 홍보대사예요. 페이스북에서 im010 소식을 전해요.</p>
+            </div>
+          </div>
+          <div className="friend yang">
+            <img src={yangHi} alt="헤드셋을 쓰고 손을 흔드는 붉은 양 양공이" loading="lazy" />
+            <div>
+              <b>양공이</b>
+              <p>{yang}</p>
+            </div>
+          </div>
+        </div>
+        <a className="fb" href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">
+          im010 페이스북에서 만나기 <Icon name="arrow_outward" />
+        </a>
       </div>
     </section>
   )

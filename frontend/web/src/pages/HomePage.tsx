@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import { AiCard } from '../components/AiCard'
-import { PartnerStrip, QuickCards, YearEndCheck } from '../components/HomeR2'
+import { BillCheck, Friends, PartnerStrip, QuickCards } from '../components/HomeR2'
 import { Analysis } from '../components/Insights'
 import { MasterBanner } from '../components/MasterBanner'
 import { HomeFind } from '../components/HomeFind'
@@ -14,9 +14,9 @@ import { useToast } from '../lib/toast'
 import Icon from '../components/Icon'
 
 /**
- * 메인 (리뉴얼 R2 · 연말, 2026-12): 마스터 배너 5장(2안 판 대신 그림) → 바로가기 카드 4개(배너에 겹쳐 올림)
- * → im010 금주의 요금 → 요금제 찾기(알뜰폰 · 선불폰 · 인터넷 · 중고폰 탭) → 연말 점검 띠 → 알뜰AI
- * → 요금제분석 → 제휴사 · 기준일 띠. 기획: 목업 기획안 R2 (배너 · 연말 장치는 MasterBanner · styles/home-r2.css)
+ * 메인 (리뉴얼 R2 · 2027 새해): 마스터 배너 5장(공일이 · 양공이) → 바로가기 카드 4개(배너에 겹쳐 올림)
+ * → im010 금주의 요금 → 요금제 찾기(알뜰폰 · 선불폰 · 인터넷 · 중고폰 탭) → 통신비 점검 띠 → 알뜰AI
+ * → 요금제분석 → 두 친구 소개 → 제휴사 · 기준일 띠. 시즌 문구 · 기간은 lib/season, 시즌 색은 styles/home-r2.css 의 --season-*
  */
 export default function HomePage() {
   usePageTitle()
@@ -43,9 +43,10 @@ export default function HomePage() {
       <WeeklyTabs />
 
       <HomeFind />
-      <YearEndCheck />
+      <BillCheck />
       <AiLatest />
       <Analysis />
+      <Friends />
       <PartnerStrip />
     </>
   )
