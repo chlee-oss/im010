@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { PlanSummary } from '../api/types'
 import { planPrice, planPriceUnit, won } from '../lib/format'
 import { BrandChip } from '../lib/partners'
+import { NetChips } from './NetChips'
 
 /** 선불 요금제 카드. 클릭하면 S2 상세. (배지는 프로모션관리 보류 중이라 표시 안 함) */
 export function PlanCard({ plan }: { plan: PlanSummary }) {
@@ -39,7 +40,7 @@ export function PlanTile({ plan }: { plan: PlanSummary }) {
         <span>{planPriceUnit(plan)}</span>
       </div>
       <div className="meta">
-        {plan.networkLabel} · {plan.generation}
+        <NetChips network={plan.network} label={plan.networkLabel} generation={plan.generation} />
       </div>
     </Link>
   )
