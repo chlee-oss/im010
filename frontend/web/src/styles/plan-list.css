@@ -12,13 +12,13 @@
 .lp-card:hover { box-shadow: 0 10px 26px rgba(31, 36, 48, 0.10); transform: translateY(-2px); }
 .lp-main { display: flex; flex-direction: column; gap: 6px; padding: 22px 26px 18px; }
 .lp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
-.lp-top-left { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size:14px; color: var(--gray-700); }
-.lp-top-left .brand-chip { margin-bottom: 0; }
+.lp-top-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lp-top-left .brand-chip { margin: 0 4px 0 0; }
+.lp-top-left .brand-logo { height: 36px; max-width: 120px; padding: 4px 8px; }
 .lp-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .lp-badge { font-size:14px; font-weight: 700; padding: 4px 8px; border-radius: 7px; white-space: nowrap; }
 .lp-badge.coral { background: var(--primary-tint); color: var(--primary); }
 .lp-badge.navy { background: var(--primary-soft); color: var(--ink); }
-.lp-badge.pink { background: #FFE9F3; color: #E0368A; }
 .lp-badge.green { background: #E6F6EC; color: #1E8E4E; }
 /* 요금제 변화 (lib/planChanges): 이름 앞 NEW · 가격 인하(이전 가격 취소선 + 인하 금액) */
 .lp-name .lp-new { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .3px; vertical-align: 1px; }
@@ -30,7 +30,8 @@
 .lp-specs span { display: inline-flex; align-items: center; gap: 5px; }
 .lp-specs .msi { font-size:17px; color: var(--gray-700); vertical-align: 0; }
 .lp-price { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px solid #F4F5F7; }
-.lp-price b { font-size:17px; font-weight: 800; letter-spacing: -0.5px; }
+/* 할인 적용 요금은 데이터 제공량(17px)보다 1포인트 크게 */
+.lp-price b { font-size:18px; font-weight: 800; letter-spacing: -0.5px; }
 .lp-price small { font-size:14px; color: var(--gray-500); white-space: nowrap; }
 .lp-foot { position: relative; display: flex; justify-content: flex-end; align-items: center; padding: 12px 26px 14px; }
 .lp-foot::before { content: ''; position: absolute; top: 0; left: 22px; right: 22px; border-top: 1.5px dashed var(--gray-200); }

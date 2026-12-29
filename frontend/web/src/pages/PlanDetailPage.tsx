@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
 import { PlanTile } from '../components/PlanCard'
+import { NetChips } from '../components/NetChips'
 import { OutboundReturn } from '../components/OutboundReturn'
 import StateMessage from '../components/StateMessage'
 import { StickyCta } from '../components/StickyCta'
@@ -60,12 +61,12 @@ export default function PlanDetailPage() {
 
         <div className="detail-grid">
           <div className="detail-main">
-            <BrandChip code={plan.partnerCode} name={plan.partnerName} />
+            <div className="detail-brand">
+              <BrandChip code={plan.partnerCode} name={plan.partnerName} />
+              <NetChips network={plan.network} label={plan.networkLabel} generation={plan.generation} />
+            </div>
             <h1 className="detail-title">{plan.name}</h1>
-            <p className="detail-meta">
-              {plan.dataText} · {plan.networkLabel}망 · {plan.generation}
-              {prepaid && plan.validDays ? ` · ${plan.validDays}일` : ''}
-            </p>
+            {prepaid && plan.validDays ? <p className="detail-meta">충전하면 {plan.validDays}일 동안 쓸 수 있어요</p> : null}
             <div className="tags">
               {plan.tags.map((t) => (
                 <span className="tag" key={t}>
@@ -99,6 +100,9 @@ export default function PlanDetailPage() {
               {won(planPrice(plan))}
               <span>{planPriceUnit(plan).replace(' / 월', '')}</span>
             </div>
+            {!prepaid && data.discountMonths && data.priceAfterDiscount != null ? (
+              <p className="price-box-after">{data.discountMonths}개월 이후 {won(data.priceAfterDiscount)}원</p>
+            ) : null}
             {ended ? (
               <span className="btn-primary disabled" aria-disabled="true">
                 판매 종료

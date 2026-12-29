@@ -4,15 +4,15 @@ import { won } from '../lib/format'
 import { BrandChip } from '../lib/partners'
 import { isNewPlan, isPriceDropped } from '../lib/planChanges'
 import Icon from './Icon'
+import { NetChips } from './NetChips'
 
 const unlimitedVoice = (v: string | null) => !!v && (v.includes('무제한') || v.replace(/\s/g, '') === '기본제공')
 
-/** 오른쪽 위 배지 (최대 2개): 할인 기간 · 통화 무제한 · 5G · 데이터 무제한 */
+/** 오른쪽 위 배지 (최대 2개): 할인 기간 · 통화 무제한 · 데이터 무제한 (LTE · 5G 는 로고 옆 NetChips) */
 function badges(p: PlanSummary): [string, string][] {
   const out: [string, string][] = []
   if (p.discountMonths) out.push(['coral', `${p.discountMonths}개월 할인`])
   if (unlimitedVoice(p.voice)) out.push(['navy', '통화 무제한'])
-  if (p.generation === '5G') out.push(['pink', '5G'])
   if (p.unlimited) out.push(['green', '데이터 무제한'])
   return out.slice(0, 2)
 }
@@ -49,7 +49,7 @@ export function PlanListCard({ plan: p }: { plan: PlanSummary }) {
         <div className="lp-top">
           <div className="lp-top-left">
             <BrandChip code={p.partnerCode} name={p.partnerName} />
-            {p.networkLabel} 망 · {p.generation}
+            <NetChips network={p.network} label={p.networkLabel} generation={p.generation} />
           </div>
           <div className="lp-badges">
             {badges(p).map(([tone, label]) => (
@@ -72,10 +72,6 @@ export function PlanListCard({ plan: p }: { plan: PlanSummary }) {
           <span>
             <Icon name="sms" />
             {p.sms ?? '–'}
-          </span>
-          <span>
-            <Icon name="signal_cellular_alt" />
-            {p.generation}
           </span>
         </p>
         {prepaid ? (
