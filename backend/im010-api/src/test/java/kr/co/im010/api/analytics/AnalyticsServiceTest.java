@@ -85,9 +85,10 @@ class AnalyticsServiceTest {
         List<Event> rows = AnalyticsService.toRows(batch(
                 new In("page_view", "/prepaid", "PREPAID", null, null, null, Map.of("engine", "naver")),
                 new In("page_view", "/postpaid", "POSTPAID", null, null, null, null),
-                new In("page_view", "/internet", "INTERNET", null, null, null, null)), DAY);
+                new In("page_view", "/internet", "INTERNET", null, null, null, null),
+                new In("page_view", "/new", "NEW", null, null, null, null)), DAY);
 
-        assertThat(rows).extracting(Event::pageType).containsExactly("PREPAID", "POSTPAID", "INTERNET");
+        assertThat(rows).extracting(Event::pageType).containsExactly("PREPAID", "POSTPAID", "INTERNET", "NEW");
         assertThat(rows.get(0).propsJson()).isEqualTo("{\"engine\":\"naver\"}");
     }
 

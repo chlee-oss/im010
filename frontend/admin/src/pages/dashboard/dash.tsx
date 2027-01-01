@@ -247,6 +247,7 @@ export const PAGE: Record<string, string> = {
   POSTPAID: '제휴사 후불 요금제 (/postpaid)',
   PREPAID: '선불요금제 (/prepaid)',
   INTERNET: '인터넷 (/internet)',
+  NEW: '막 등장했어요 (/new)',
   PLAN: '요금제 상세',
   AI_LIST: '알뜰AI 목록',
   AI_POST: '알뜰AI 글',

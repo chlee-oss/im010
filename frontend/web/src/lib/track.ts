@@ -11,6 +11,7 @@ export type PageType =
   | 'POSTPAID'
   | 'PREPAID'
   | 'INTERNET'
+  | 'NEW'
   | 'PLAN'
   | 'AI_LIST'
   | 'AI_POST'
@@ -140,16 +141,24 @@ function session(): Session {
 const device = (): 'PC' | 'MO' =>
   window.matchMedia?.('(max-width: 767px)').matches || /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'MO' : 'PC'
 
-export function pageType(pathname: string): PageType {
+/**
+ * 주소 → 화면 종류. App.tsx 에 주소를 추가하면 여기와 백엔드 AnalyticsService.PAGE_TYPES · 백오피스 dash.tsx PAGE 에도 넣는다
+ * (빠뜨리면 빌드의 scripts/check-page-types.mjs 가 멈춘다). 백엔드는 모르는 종류를 버리므로 api 를 먼저 배포한다.
+ */
+export function pageType(rawPath: string): PageType {
+  // 라우터처럼 끝의 / 는 무시한다
+  const pathname = rawPath.replace(/\/+$/, '') || '/'
   if (pathname === '/') return 'HOME'
-  if (/^\/weekly\/?$/.test(pathname)) return 'WEEKLY'
-  if (/^\/find\/?$/.test(pathname)) return 'FIND'
-  if (/^\/postpaid\/?$/.test(pathname)) return 'POSTPAID'
-  if (/^\/prepaid\/?$/.test(pathname)) return 'PREPAID'
-  if (/^\/internet\/?$/.test(pathname)) return 'INTERNET'
-  if (/^\/plans\/\d+\/?$/.test(pathname)) return 'PLAN'
+  if (pathname === '/weekly') return 'WEEKLY'
+  if (pathname === '/find') return 'FIND'
+  // /postpaid/<제휴사 코드> 포함 — 없는 코드는 404 화면이 markNotFound 로 바로잡는다
+  if (/^\/postpaid(\/[^/]+)?$/.test(pathname)) return 'POSTPAID'
+  if (pathname === '/prepaid') return 'PREPAID'
+  if (pathname === '/internet') return 'INTERNET'
+  if (pathname === '/new') return 'NEW'
+  if (/^\/plans\/\d+$/.test(pathname)) return 'PLAN'
   if (/^\/ai\/posts\/\d+/.test(pathname)) return 'AI_POST'
-  if (pathname === '/ai' || /^\/ai\/[^/]+\/?$/.test(pathname)) return 'AI_LIST'
+  if (pathname === '/ai' || /^\/ai\/[^/]+$/.test(pathname)) return 'AI_LIST'
   if (pathname.startsWith('/faq')) return 'FAQ'
   if (pathname.startsWith('/terms/')) return 'TERMS'
   if (pathname === '/out') return 'OUT'
@@ -276,6 +285,22 @@ export function trackPageView(pathname: string, search: string) {
   visibleSince = document.visibilityState === 'visible' ? Date.now() : 0
   readDone = false
   track('page_view', { path: pathname, pageType: type, ...ids })
+}
+
+/**
+ * 404 화면이 떴을 때 부른다 — 주소만으로는 모르는 없는 제휴사 코드 · 삭제된 요금제 · 글을 "없는 페이지"로 바로잡는다.
+ * 아직 보내지 않은 조회만 바꾼다. 이미 보냈으면 머문 시간도 같은 종류로 남도록 그대로 둔다.
+ */
+export function markNotFound(pathname: string) {
+  if (!current || current.path !== pathname) return
+  const views = queue.filter((e) => e.name === 'page_view' && e.path === pathname)
+  if (views.length === 0) return
+  for (const e of views) {
+    e.pageType = 'NOT_FOUND'
+    delete e.planId
+    delete e.postId
+  }
+  current = { path: pathname, pageType: 'NOT_FOUND' }
 }
 
 /** 앱 시작 시 한 번: 화면 숨김 · 떠남 · 스크롤 · 클릭 */

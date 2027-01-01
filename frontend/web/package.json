@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-icons.mjs && tsc -b && vite build && node scripts/prerender.mjs",
+    "build": "node scripts/check-icons.mjs && node scripts/check-page-types.mjs && tsc -b && vite build && node scripts/prerender.mjs",
     "check:partner-order": "node scripts/check-partner-order.mjs",
     "check:weekly-tabs": "node scripts/check-weekly-tabs.mjs",
+    "check:page-types": "node scripts/check-page-types.mjs",
     "check:plan-changes": "node scripts/check-plan-changes.mjs",
     "lint": "oxlint",
     "preview": "vite preview",

@@ -1,8 +1,13 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { markNotFound } from '../lib/track'
 import { usePageTitle } from '../lib/usePageTitle'
 
 export default function NotFoundPage() {
   usePageTitle('페이지를 찾을 수 없음')
+  // 이용 통계: 이 조회를 "없는 페이지"로 (PageTracker 가 조회를 기록한 뒤에 실행된다)
+  const { pathname } = useLocation()
+  useEffect(() => markNotFound(pathname), [pathname])
   return (
     <section className="not-found">
       <div className="wrap">
