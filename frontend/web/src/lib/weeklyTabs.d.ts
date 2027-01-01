@@ -11,6 +11,6 @@ export interface WeeklyTab {
 }
 
 export function qosMbps(text: string | null | undefined): number | null
-export function pickWeeklyTabs(plans: PlanSummary[], random?: () => number): WeeklyTab[]
+export function pickWeeklyTabs(plans: PlanSummary[], random?: () => number, now?: Date): WeeklyTab[]
 export function headline(p: PlanSummary): string
 

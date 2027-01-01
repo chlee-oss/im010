@@ -3,9 +3,18 @@
 //
 // 공통: 게시 중 요금제에서 제휴사마다 1개. 제휴사 순서는 랜덤.
 //       제휴사 안에서는 탭의 우선순위(rank, 앞 항목이 먼저) → 월 요금이 낮은 것 → 번호가 작은 것.
-//       선불은어때만 제휴사 안에서도 랜덤. 고를 요금제가 없는 탭은 숨긴다.
+//       후불 탭은 그 순서의 상위 3개(ROTATE_TOP)를 날마다 하나씩 돌아가며 보여 준다 (맞는 요금제가 1~2개면 그 안에서).
+//       하루의 시작은 제휴사 회전과 같은 한국 시간 05:00 (partnerOrder.js) — 매일 05:00 미리 렌더링과 같은 요금제가 나온다.
+//       선불은어때는 돌리지 않는다: 36,000원 이상 중 가장 낮은 요금제 1개. 고를 요금제가 없는 탭은 숨긴다.
 //       fallback 이 있는 탭은 ok 로 하나도 못 고르면 fallback 조건으로 한 번 더 고른다.
 // "1만원대" = 10,000원 이상 20,000원 미만, "2만원대" = 20,000원 이상 30,000원 미만 …
+
+import { rotateByDay } from './partnerOrder.js'
+
+/** 날마다 돌아가며 보여 주는 개수: 제휴사 안에서 우선순위 상위 N개 */
+export const ROTATE_TOP = 3
+/** 선불은어때: 이 금액 이상만 고른다 (원) */
+export const PREPAID_MIN_PRICE = 36000
 
 /** QoS 문구 → Mbps ("5Mbps" → 5, "400Kbps" → 0.4, 없으면 null) */
 export function qosMbps(text) {
@@ -53,7 +62,7 @@ export const WEEKLY_TABS = [
     key: 'call',
     label: '통화많이',
     icon: '📞',
-    desc: '통화 무제한 후불 요금제 중 가장 저렴한 요금제, 제휴사마다 하나씩 골랐어요',
+    desc: '통화 무제한 후불 요금제를 5G · 낮은 가격 순으로 살펴, 제휴사마다 하나씩 매일 돌아가며 보여 드려요',
     type: 'POSTPAID',
     ok: (p) => unlimitedCall(p),
     // 5G 우선 → 가격 낮은 순
@@ -74,8 +83,10 @@ export const WEEKLY_TABS = [
     icon: '💰',
     desc: '약정 없이 충전해서 쓰는 선불 요금제, 제휴사마다 하나씩 골랐어요',
     type: 'PREPAID',
-    ok: () => true,
-    rank: null, // 제휴사 안에서도 랜덤
+    // 36,000원 이상 중 가장 낮은 요금제로 고정
+    ok: (p) => priceOf(p) >= PREPAID_MIN_PRICE,
+    rank: () => [],
+    rotate: 1,
   },
 ]
 
@@ -87,17 +98,18 @@ const compare = (a, b) => {
 }
 const priceOf = (p) => p.monthlyPrice ?? p.chargePrice ?? 0
 
-/** 탭 하나: 제휴사마다 1개, 제휴사 순서 랜덤 */
-export function pickTab(tab, plans, random = Math.random) {
+/** 탭 하나: 제휴사마다 1개(상위 3개 중 그날 차례), 제휴사 순서 랜덤 */
+export function pickTab(tab, plans, random = Math.random, now = new Date()) {
   const byPartner = new Map()
   for (const p of plans) {
     if (p.planType !== tab.type || !tab.ok(p)) continue
     byPartner.set(p.partnerCode, [...(byPartner.get(p.partnerCode) ?? []), p])
   }
   const out = [...byPartner.keys()].sort().map((code) => {
-    const own = byPartner.get(code)
-    if (!tab.rank) return own[Math.floor(random() * own.length)]
-    return [...own].sort((a, b) => compare(tab.rank(a), tab.rank(b)) || priceOf(a) - priceOf(b) || a.id - b.id)[0]
+    const sorted = byPartner
+      .get(code)
+      .sort((a, b) => compare(tab.rank(a), tab.rank(b)) || priceOf(a) - priceOf(b) || a.id - b.id)
+    return rotateByDay(sorted.slice(0, tab.rotate ?? ROTATE_TOP), now)[0]
   })
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
@@ -107,11 +119,11 @@ export function pickTab(tab, plans, random = Math.random) {
 }
 
 /** 모든 탭 (요금제가 없는 탭은 뺀다) */
-export function pickWeeklyTabs(plans, random = Math.random) {
+export function pickWeeklyTabs(plans, random = Math.random, now = new Date()) {
   return WEEKLY_TABS.map((tab) => {
-    let picked = pickTab(tab, plans, random)
+    let picked = pickTab(tab, plans, random, now)
     // 대체 규칙: 어느 제휴사에도 맞는 요금제가 없을 때만 (fallback 이 있는 탭)
-    if (picked.length === 0 && tab.fallback) picked = pickTab({ ...tab, ok: tab.fallback }, plans, random)
+    if (picked.length === 0 && tab.fallback) picked = pickTab({ ...tab, ok: tab.fallback }, plans, random, now)
     return { key: tab.key, label: tab.label, icon: tab.icon, desc: tab.desc, plans: picked }
   }).filter((t) => t.plans.length > 0)
 }

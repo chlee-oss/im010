@@ -212,14 +212,14 @@ im010/
 
 고객 화면은 React SPA라 빈 `#root` 만으로는 검색엔진 · 링크 미리보기가 내용을 읽지 못한다. 그래서 **빌드할 때 운영 API에서 데이터를 받아 경로별 정적 HTML을 만든다** ([`scripts/prerender.mjs`](frontend/web/scripts/prerender.mjs), `npm run build` 마지막 단계).
 
-- **im010 금주의 요금을 추천해요** (메인 · `/postpaid`, 주소 `#month`): 탭 5개마다 게시 중 요금제에서 규칙으로 제휴사별 1개 ([`weeklyTabs.js`](frontend/web/src/lib/weeklyTabs.js) — 화면과 미리 렌더링이 같은 파일, 운영 서버 매일 재생성은 `setup-prerender.sh` 가 `/opt/im010/prerender/weeklyTabs.js` 로 설치). 요금제가 없는 탭은 숨기고, 제휴사 순서는 화면을 열 때마다 랜덤
+- **im010 금주의 요금을 추천해요** (메인 · `/postpaid`, 주소 `#month`): 탭 5개마다 게시 중 요금제에서 규칙으로 제휴사별 1개 ([`weeklyTabs.js`](frontend/web/src/lib/weeklyTabs.js) — 화면과 미리 렌더링이 같은 파일, 운영 서버 매일 재생성은 `setup-prerender.sh` 가 `/opt/im010/prerender/weeklyTabs.js` 로 설치). 요금제가 없는 탭은 숨기고, 제휴사 순서는 화면을 열 때마다 랜덤. **후불 탭은 제휴사별 상위 3개를 날마다 하나씩 돌아가며** 보여 준다 (맞는 요금제가 1~2개면 그 안에서, 하루의 시작은 한국 시간 05:00 — [`partnerOrder.js`](frontend/web/src/lib/partnerOrder.js) 사용). 확인: `npm run check:weekly-tabs`
   | 탭 | 조건 | 제휴사 안에서 고르는 순서 |
   |---|---|---|
-  | 영상많이 | 후불 · 할인 8개월 미만(할인 없음 포함) · 소진 후 3Mbps 이상 · 1만원대 ~ 2만원대 | 5G → 5Mbps → 1만원대 → 낮은 가격 |
+  | 영상많이 | 후불 · 할인 1~9개월(할인 없음 · 평생할인 제외) · 소진 후 5Mbps 이상(맞는 요금제가 하나도 없으면 3Mbps 이상) · 월 20,000원 이하 | 5G → 낮은 가격 |
   | 오래오래 | 후불 · 할인 24개월 이상(할인 없음 제외) · 소진 후 3Mbps 이상 · 1만원대 ~ 3만원대 | 5G → 1만 → 2만 → 3만원대 → 낮은 가격 |
   | 통화많이 | 후불 · 통화 무제한(표기 "무제한" · "기본 제공") | 5G → 낮은 가격 |
   | 알뜰하게 | 후불 · 월 1,000원 미만 | 5G → 낮은 가격 |
-  | 선불은어때 | 선불 | 랜덤 |
+  | 선불은어때 | 선불 · 36,000원 이상 | 낮은 가격 1개 고정 (돌리지 않음) |
   - "N만원대" = N만원 이상 N+1만원 미만. 첫 화면 오른쪽은 계산기 (예전 선불 요금제 그림 카드는 없앰). 제휴사 수집 "이달의 요금제"는 고객 화면에 쓰지 않는다
 - **제휴사 노출 순서 = 날마다 한 칸씩 회전** ([`partnerOrder.js`](frontend/web/src/lib/partnerOrder.js) — 화면과 미리 렌더링이 같은 파일): 백오피스 `sort_order`(→ code) 순서를 기준으로, 날짜 번호 mod 제휴사 수만큼 앞에서 돌린다. 제휴사마다 맨 앞에 서는 날이 차례로 돌아오고 하루 동안은 같은 순서. 하루의 시작은 **한국 시간 05:00** (매일 05:00 미리 렌더링과 같은 날짜). 제휴사 탭 · 제휴사별 묶음 · 헤더 드롭다운 · 푸터 · 메인 소개 줄이 따른다 (가격순 목록 · 금주의 요금 규칙은 별개). 날짜별 확인: `npm run check:partner-order`
 - **요금제 변화 = NEW · 가격 인하 · 막 등장했어요(/new)** ([`planChanges.js`](frontend/web/src/lib/planChanges.js) — 화면과 미리 렌더링이 같은 파일): api 요금제 목록의 `firstPublishedAt`(처음 게시) · `priceDroppedAt` · `prevMonthlyPrice`(바로 앞 게시 버전보다 월 요금이 내려갔을 때만)로 판단. **처음 게시 5일 → 카드 이름 앞 NEW**, **월 요금 인하 5일 → 이전 가격 취소선 + "▼N원 인하"** (인상 · 기타 변경은 표시 안 함). 하루는 제휴사 회전과 같은 한국 시간 05:00 기준. 메인 바로가기 다섯 번째 "막 등장했어요"(옆 숫자 = 새로 나온 + 가격 내린) → /new 에서 새로 나온 · 가격 내린 탭, 날짜별 최신순. 날짜별 확인: `npm run check:plan-changes`
