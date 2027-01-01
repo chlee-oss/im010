@@ -5,6 +5,8 @@
 #
 # 0. 바뀐 게 있을 때만: api 의 데이터 지문(/api/internal/content-version — 요금제 게시 · 판매 종료, 알뜰AI 글 게시 · 수정,
 #    FAQ · 약관 · Footer · 검색엔진설정, 날짜)이 마지막으로 만든 때와 같으면 아무것도 하지 않는다.
+#    지문 뒤에 회전 날짜(한국 시간 05:00 에 바뀜)를 붙여, 데이터가 그대로여도 매일 05:00 에 한 번은 다시 만든다
+#    — 제휴사 순서 · 금주의 요금이 05:00 에 바뀌기 때문 (frontend/web/src/lib/partnerOrder.js 의 rotationDay 와 같은 기준)
 #    검사(2)에 걸린 지문은 failed-version 에 적어 두고 같은 지문으로는 되풀이하지 않는다 (내용이 또 바뀌면 다시 시도)
 # 1. 배포된 /opt/im010/web/_shell.html(미리 렌더링 전 틀)과 서버 안 api(127.0.0.1:8080)로
 #    빈 작업 폴더에 페이지를 새로 만든다 — node 는 im010 계정 권한으로만 실행
@@ -48,8 +50,12 @@ count_plans() { count_pages "$1/plans"; }
 count_posts() { count_pages "$1/ai/posts"; }
 count_gone()  { count_pages "$1/_gone/plans"; }
 
+# 회전 날짜: 한국 시간 05:00 을 하루의 시작으로 센 날짜 (인자 = 초 단위 시각, 기본 지금)
+rotation_day() { TZ=Asia/Seoul date -d "@$(( ${1:-$(date +%s)} - 5 * 3600 ))" +%F; }
+
 # ---------- 0. 바뀐 게 있는지 ----------
 version=$(curl -sf --max-time 10 "$API/api/internal/content-version" 2>/dev/null | tr -d '[:space:]' || true)
+[[ -z $version ]] || version="$version@$(rotation_day)"
 if [[ $FORCE != 1 ]]; then
     [[ -n $version ]] || fail "api 데이터 지문을 받지 못했습니다 (curl -s $API/actuator/health)"
     if [[ -f $STATE_OK && $(cat "$STATE_OK") == "$version" ]]; then

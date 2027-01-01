@@ -255,7 +255,7 @@ im010/
 ### 자동 미리 렌더링 (운영 서버, 10분마다 · 바뀌었을 때만)
 
 [`im010-prerender.timer`](deploy/systemd/im010-prerender.timer)(10분마다) → [`im010-prerender.sh`](deploy/prerender/im010-prerender.sh). jar 재시작 · vite 빌드 없이 **배포된 화면의 틀(`web/_shell.html`) + 서버 안 api(`127.0.0.1:8080`)** 로 `prerender.mjs` 만 돌린다.
-- **바뀐 게 있을 때만**: api `GET /api/internal/content-version`([`ContentVersionMapper.xml`](backend/im010-core/src/main/resources/mapper/ContentVersionMapper.xml)) = 제휴사 · 게시 요금제(게시 버전 · 판매 종료) · 이달의 요금제 · 인터넷 상품 · FAQ · 약관 · Footer · 알뜰AI 카테고리 · 고객에게 보이는 글 · 검색엔진설정(`seo_*`) · 오늘 날짜(한국)의 md5. `/opt/im010/prerender/last-version` 과 같으면 바로 끝 (조회 수처럼 화면에 안 나오는 값은 빼서 쓸데없이 다시 만들지 않음). 날짜가 들어 있어 자정이 지나면 한 번은 다시 만든다(금주의 요금 · 새 글 표시)
+- **바뀐 게 있을 때만**: api `GET /api/internal/content-version`([`ContentVersionMapper.xml`](backend/im010-core/src/main/resources/mapper/ContentVersionMapper.xml)) = 제휴사 · 게시 요금제(게시 버전 · 판매 종료) · 이달의 요금제 · 인터넷 상품 · FAQ · 약관 · Footer · 알뜰AI 카테고리 · 고객에게 보이는 글 · 검색엔진설정(`seo_*`) · 오늘 날짜(한국)의 md5. `/opt/im010/prerender/last-version` 과 같으면 바로 끝 (조회 수처럼 화면에 안 나오는 값은 빼서 쓸데없이 다시 만들지 않음). 날짜가 들어 있어 자정이 지나면 한 번은 다시 만든다(금주의 요금 · 새 글 표시). 서버 스크립트가 지문 뒤에 회전 날짜(한국 시간 05:00 기준)를 붙여, 데이터가 그대로여도 매일 05:00 에 한 번 더 다시 만든다(제휴사 순서 · 금주의 요금이 바뀌는 시각)
   - 이 주소는 서버 안에서만: nginx `location /api/internal/ { return 404; }` + api 도 서버 자신(loopback)이 아니면 404
   - 검사에 걸린 지문은 `failed-version` 에 적어 두고 같은 지문으로는 되풀이하지 않는다 (내용이 다시 바뀌거나 `PRERENDER_FORCE=1` 이면 다시)
 - node 는 `im010` 계정 권한으로 빈 작업 폴더(`/opt/im010/prerender/work`)에만 쓴다. Node.js 22 는 Rocky AppStream 모듈 (npm 패키지 설치 없음)
